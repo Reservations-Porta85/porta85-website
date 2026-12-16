@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
 import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
+import MapView from '../components/MapView.astro';
 import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
@@ -113,6 +114,13 @@ const here = lp(lang, `/rooms/${u.slug}`);
           <li>{t(lang, 'other_due')}</li>
         </ul>
         {u.property?.description && <><h2 class="h3">{t(lang, 'the_home')}</h2><p class="pre">{(lang === 'pt' && (u.property as any).description_pt) || u.property.description}</p></>}
+        {u.property?.lat != null && u.property?.lng != null && (
+          <>
+            <h2 class="h3">{t(lang, 'location_h')}{u.property.neighbourhood ? ` · ${u.property.neighbourhood}` : ''}</h2>
+            <MapView id="unit-map" points={[{ lat: u.property.lat, lng: u.property.lng }]} mode="area" height={300} lang={lang} />
+            <p class="small muted" style="margin-top:-8px">{t(lang, 'location_p')}</p>
+          </>
+        )}
       </article>
 
       <aside id="book" class="book panel">

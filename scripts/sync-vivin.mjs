@@ -130,6 +130,7 @@ async function main() {
       const { error } = await db.from('units').upsert(unitRows.slice(i, i + 200), { onConflict: 'id' });
       if (error) throw error;
     }
+    await geocode(propRows).catch((e) => console.warn('geocode skipped:', e?.message ?? e));
     await db.from('sync_log').update({ finished_at: new Date().toISOString(), ok: true, units: unitRows.length, properties: propRows.length }).eq('id', logRow.id);
     console.log(`OK: ${propRows.length} properties, ${unitRows.length} units`);
   } catch (e) {
@@ -140,6 +141,36 @@ async function main() {
     console.error(msg);
     process.exit(1);
   }
+}
+
+// Map coordinates for each house, kept in settings.geocode = { [propertyId]: { q, lat, lng, manual? } }.
+// Uses OpenStreetMap Nominatim (max 1 request per second, identified user agent). Only new or changed
+// addresses are looked up; positions fixed by hand in the back office (manual: true) are never overwritten.
+async function geocode(props) {
+  const { data } = await db.from('settings').select('value').eq('key', 'geocode').maybeSingle();
+  const cache = data?.value ?? {};
+  let changed = 0, looked = 0;
+  for (const p of props) {
+    const raw = p.vivin_raw?.address ?? {};
+    const q = (p.address || (/^[A-Z0-9_]+$/.test(p.name || '') ? '' : `${p.name}, Lisboa`)).trim();
+    if (!q) continue;
+    const cur = cache[p.id];
+    if (cur?.manual || (cur && cur.q === q)) continue;
+    const lat = Number(raw.lat ?? raw.latitude), lng = Number(raw.lng ?? raw.lon ?? raw.longitude);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) { cache[p.id] = { q, lat, lng, src: 'vivin' }; changed++; continue; }
+    if (looked >= 60) break; // spread big backlogs over several runs
+    looked++;
+    await new Promise((r) => setTimeout(r, 1100));
+    const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: '1', countrycodes: 'pt' });
+    const res = await fetch(url, { headers: { 'User-Agent': 'Porta85-website/1.0 (reservations@porta85.com)', 'Accept-Language': 'pt' } });
+    if (!res.ok) { console.warn('nominatim', res.status); break; }
+    const hit = (await res.json())[0];
+    cache[p.id] = hit ? { q, lat: Number(hit.lat), lng: Number(hit.lon), src: 'osm' } : { q, lat: null, lng: null, src: 'osm' };
+    changed++;
+  }
+  if (changed) await db.from('settings').upsert({ key: 'geocode', value: cache });
+  const missing = props.filter((p) => !cache[p.id]?.lat).length;
+  console.log(`geocode: ${changed} updated, ${looked} looked up, ${missing} houses without a position`);
 }
 
 main();

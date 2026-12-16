@@ -42,6 +42,9 @@ export interface Property {
   name: string;
   address: string | null;
   description_pt?: string | null;
+  /** Approximate position (rounded to ~100 m on purpose: the exact address is only shared after booking). */
+  lat?: number | null;
+  lng?: number | null;
   neighbourhood: string | null;
   building_slug: string | null;
   building_name: string | null;
@@ -109,6 +112,8 @@ function demoData() {
       has_elevator: null,
       description: '',
       photos: [],
+      // demo only: spread houses around central Lisbon so the map can be tried without a database
+      ...(() => { let h = 0; for (const c of street) h = (h * 31 + c.charCodeAt(0)) >>> 0; return { lat: Math.round((38.705 + (h % 1000) / 1000 * 0.08) * 1000) / 1000, lng: Math.round((-9.19 + ((h >> 10) % 1000) / 1000 * 0.07) * 1000) / 1000 }; })(),
     };
   });
   const pmap = new Map(properties.map((p) => [p.id, p]));
@@ -135,7 +140,16 @@ export async function listUnits(): Promise<Unit[]> {
     .select('*, property:properties(*, building:buildings(*))')
     .eq('published', true);
   if (error) throw error;
-  return (data ?? []).map(mapUnitRow);
+  const geo = await getSetting<Record<string, { lat: number | null; lng: number | null }>>('geocode', {});
+  return (data ?? []).map((r: any) => {
+    const u = mapUnitRow(r);
+    const g = geo?.[u.property_id];
+    if (u.property && g?.lat != null && g?.lng != null) {
+      u.property.lat = Math.round(g.lat * 1000) / 1000;
+      u.property.lng = Math.round(g.lng * 1000) / 1000;
+    }
+    return u;
+  });
 }
 
 export async function getUnit(slug: string): Promise<Unit | null> {

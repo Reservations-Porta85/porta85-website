@@ -1,0 +1,77 @@
+---
+// OpenStreetMap map (Leaflet). Loads nothing until it is needed:
+// lazy="visible" → when scrolled into view; lazy="open" → when an element with [data-map-open="<id>"] is clicked.
+// Positions are approximate on purpose (rounded to ~100 m); "area" mode draws a circle instead of a pin.
+import { t, type Lang } from '../lib/i18n';
+export interface MapPoint { lat: number; lng: number; label?: string; title?: string; html?: string }
+interface Props { id: string; points: MapPoint[]; mode?: 'markers' | 'area'; lazy?: 'visible' | 'open'; height?: number; lang: Lang }
+const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = Astro.props;
+---
+{points.length > 0 && (
+  <div class={`map-wrap ${lazy === 'open' ? 'map-closed' : ''}`} id={`${id}-wrap`}>
+    <div class="map" id={id} style={`height:${height}px`} data-points={JSON.stringify(points)} data-mode={mode} data-lazy={lazy} data-loading={t(lang, 'map_loading')}></div>
+  </div>
+)}
+<script>
+  // Leaflet is bundled with the site (no third-party script) and only downloaded when a map is shown.
+  let loading: Promise<any> | null = null;
+  function loadLeaflet(): Promise<any> {
+    loading ??= Promise.all([import('leaflet'), import('leaflet/dist/leaflet.css')]).then(([m]) => (m as any).default ?? m);
+    return loading;
+  }
+  async function draw(el: HTMLElement) {
+    if (el.dataset.drawn) return; el.dataset.drawn = '1';
+    el.textContent = el.dataset.loading ?? '';
+    const L = await loadLeaflet();
+    el.textContent = '';
+    const pts = JSON.parse(el.dataset.points || '[]');
+    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }).addTo(map);
+    if (el.dataset.mode === 'area') {
+      const p = pts[0];
+      L.circle([p.lat, p.lng], { radius: 250, color: '#2FB97C', weight: 2, fillColor: '#48D597', fillOpacity: 0.25 }).addTo(map);
+      map.setView([p.lat, p.lng], 15);
+    } else {
+      const layer = L.featureGroup();
+      for (const p of pts) {
+        const icon = L.divIcon({ className: 'map-pin', html: `<span>${p.label ?? ''}</span>`, iconSize: null });
+        const m = L.marker([p.lat, p.lng], { icon, title: p.title ?? '' });
+        if (p.html) m.bindPopup(p.html, { maxWidth: 260 });
+        layer.addLayer(m);
+      }
+      layer.addTo(map);
+      if (pts.length === 1) map.setView([pts[0].lat, pts[0].lng], 15);
+      else map.fitBounds(layer.getBounds().pad(0.1));
+    }
+    (el as any)._map = map;
+  }
+  document.querySelectorAll<HTMLElement>('.map').forEach((el) => {
+    if (el.dataset.lazy === 'open') {
+      const wrap = document.getElementById(el.id + '-wrap')!;
+      document.querySelectorAll<HTMLElement>(`[data-map-open="${el.id}"]`).forEach((b) => b.addEventListener('click', () => {
+        const opening = wrap.classList.contains('map-closed');
+        wrap.classList.toggle('map-closed', !opening);
+        b.setAttribute('aria-pressed', String(opening));
+        if (opening) { draw(el).then(() => setTimeout(() => (el as any)._map?.invalidateSize(), 50)); wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      }));
+    } else {
+      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.disconnect(); draw(el); } }), { rootMargin: '200px' });
+      io.observe(el);
+    }
+  });
+</script>
+<style is:global>
+  .map-wrap { margin: 8px 0 20px; }
+  .map-closed { display: none; }
+  .map { border-radius: 20px; overflow: hidden; background: var(--menta); border: 1px solid var(--linhas); display: grid; place-items: center; color: var(--cinza); font-size: .9rem; z-index: 0; }
+  .map .leaflet-tile-pane { filter: saturate(.65) brightness(1.03); }
+  .map-pin { background: none; border: 0; }
+  .map-pin span { display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; background: #fff; color: var(--floresta); font: 700 13px/1 'Plus Jakarta Sans', sans-serif; padding: 7px 10px; border-radius: 999px; box-shadow: 0 4px 14px rgba(18,58,43,.25); border: 1.5px solid var(--floresta); }
+  .map-pin:hover span, .map-pin:focus span { background: var(--floresta); color: #fff; }
+  .map .leaflet-popup-content-wrapper { border-radius: 14px; }
+  .map .leaflet-popup-content { margin: 12px 14px; font: 14px/1.4 'Plus Jakarta Sans', sans-serif; color: var(--floresta); }
+  .map .leaflet-popup-content a { color: var(--floresta); font-weight: 700; }
+  .map .leaflet-popup-content ul { margin: 6px 0 0; padding-left: 16px; }
+</style>

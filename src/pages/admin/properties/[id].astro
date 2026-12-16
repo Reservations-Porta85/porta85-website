@@ -28,10 +28,25 @@ if (Astro.request.method === 'POST') {
     const r = await db().from('units').update({ stay_types: stays }).eq('property_id', id);
     err = r.error?.message;
   }
+  // map position: manual override kept in settings.geocode (the sync never overwrites manual ones)
+  const geoMode = String(f.get('geo_mode') ?? 'keep');
+  if (!err && geoMode !== 'keep') {
+    const { data: g } = await db().from('settings').select('value').eq('key', 'geocode').maybeSingle();
+    const cache = (g?.value ?? {}) as Record<string, any>;
+    if (geoMode === 'auto') delete cache[id];
+    else {
+      const lat = Number(String(f.get('lat')).replace(',', '.')), lng = Number(String(f.get('lng')).replace(',', '.'));
+      if (lat > 36 && lat < 43 && lng > -10 && lng < -6) cache[id] = { q: 'manual', lat, lng, manual: true };
+      else err = 'coordenadas inválidas (ex.: 38.7369, -9.1427)';
+    }
+    if (!err) { const r = await db().from('settings').upsert({ key: 'geocode', value: cache }); err = r.error?.message; }
+  }
   msg = err ? `Erro ao gravar: ${err}` : 'Alterações gravadas.';
 }
 const { data: p } = await db().from('properties').select('*').eq('id', id).maybeSingle();
 if (!p) return Astro.redirect('/admin/portfolio');
+const { data: geoRow } = await db().from('settings').select('value').eq('key', 'geocode').maybeSingle();
+const geo = (geoRow?.value as any)?.[id] ?? null;
 const { data: units } = await db().from('units').select('id,code,title_en,vivin_title,published,stay_types').eq('property_id', id).order('code');
 const own: string[] = p.photos ?? [];
 const viv: string[] = p.vivin_photos ?? [];
@@ -68,6 +83,23 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
       </>
     )}
     <label style="margin-top:10px">Adicionar fotos<input type="file" name="new_photos" accept="image/*" multiple /></label>
+    <h2 class="h3" style="margin-top:24px">Posição no mapa</h2>
+    <p class="muted small">
+      {geo?.lat != null
+        ? <>Atual: <strong>{geo.lat}, {geo.lng}</strong> ({geo.manual ? 'definida à mão' : 'calculada a partir da morada'}) · <a href={`https://www.openstreetmap.org/?mlat=${geo.lat}&mlon=${geo.lng}#map=17/${geo.lat}/${geo.lng}`} target="_blank" rel="noopener">ver no mapa ↗</a></>
+        : geo ? 'Não foi possível encontrar esta morada. Indica a posição à mão.' : 'Ainda sem posição: é calculada na próxima sincronização com o Vivin (a cada 30 minutos).'}
+      <br />No site aparece só uma zona aproximada (cerca de 250 m), nunca a morada exata.
+    </p>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+      <label class="check"><input type="radio" name="geo_mode" value="keep" checked /> <span>Manter</span></label>
+      <label class="check"><input type="radio" name="geo_mode" value="manual" /> <span>Definir à mão</span></label>
+      <label class="check"><input type="radio" name="geo_mode" value="auto" /> <span>Voltar a calcular pela morada</span></label>
+    </div>
+    <div class="form-grid" style="margin-top:8px;max-width:420px">
+      <label>Latitude<input name="lat" value={geo?.lat ?? ''} placeholder="38.7369" /></label>
+      <label>Longitude<input name="lng" value={geo?.lng ?? ''} placeholder="-9.1427" /></label>
+    </div>
+    <p class="small muted">Dica: no Google Maps, clica com o botão direito no prédio e copia os dois números.</p>
     <div style="margin-top:24px"><button class="btn btn-primary">Gravar</button></div>
   </form>
 

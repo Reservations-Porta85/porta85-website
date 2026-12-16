@@ -11,7 +11,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@supabase/supabase-js": "^2.120.1",
-    "astro": "^7.5.2"
+    "astro": "^7.5.2",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "cf": "^1.1.0",

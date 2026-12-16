@@ -7,6 +7,9 @@ import PriceRange from '../components/PriceRange.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
 import { nextOffer } from '../lib/pricing';
+import MapView, { type MapPoint } from '../components/MapView.astro';
+import { ptTitle } from '../lib/i18n';
+import { eur } from '../lib/search';
 import { search, fmtDate } from '../lib/search';
 import { t, lp, locale, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
@@ -33,6 +36,17 @@ const keep = new URLSearchParams();
 if (validDates) { keep.set('in', q.checkIn!); keep.set('out', q.checkOut!); }
 const qs = keep.toString() ? `?${keep}` : '';
 const loc = locale(lang);
+// one pin per house, labelled with the lowest monthly price among the results
+const esc = (x: unknown) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+const byHouse = new Map<string, typeof exact>();
+for (const r of exact) { const p = r.unit.property; if (p?.lat == null || p?.lng == null) continue; const k = r.unit.property_id; byHouse.set(k, [...(byHouse.get(k) ?? []), r]); }
+const points: MapPoint[] = [...byHouse.values()].map((rs) => {
+  const p = rs[0].unit.property!;
+  const min = Math.min(...rs.map((r) => r.price));
+  const list = rs.slice(0, 4).map((r) => `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${qs}">${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a> · ${eur(r.price)}</li>`).join('');
+  const more = rs.length > 4 ? `<li>+${rs.length - 4}</li>` : '';
+  return { lat: p.lat!, lng: p.lng!, label: eur(min), title: p.neighbourhood ?? p.building_name ?? '', html: `<strong>${esc(p.neighbourhood ?? p.building_name ?? '')}</strong><ul>${list}${more}</ul>` };
+});
 ---
 <Base lang={lang} title={t(lang, 'rooms_title')} description={t(lang, 'rooms_desc')}>
   <section class="search-head">
@@ -52,6 +66,7 @@ const loc = locale(lang);
   <section class="wrap results">
     <OfferCards lang={lang} offers={cfg.offers} today={today} selected={offer?.slug} compact />
     {offer && <p class="offer-blurb">{lang === 'pt' ? offer.blurb_pt : offer.blurb_en}</p>}
+    <div class="res-head">
     <p class="muted">
       {offer
         ? t(lang, 'offer_res', { n: exact.length, o: lang === 'pt' ? offer.name_pt : offer.name_en, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
@@ -59,6 +74,9 @@ const loc = locale(lang);
         ? t(lang, 'res_dates', { n: exact.length, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
         : t(lang, 'res_all', { n: exact.length })}
     </p>
+    {points.length > 0 && <button type="button" class="map-toggle" data-map-open="rooms-map" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t(lang, 'map_show')}</span></button>}
+    </div>
+    <MapView id="rooms-map" points={points} lazy="open" height={440} lang={lang} />
     {exact.length > 0
       ? <div class="grid-cards">{exact.map((r) => <UnitCard r={r} query={qs} lang={lang} />)}</div>
       : <div class="panel empty"><h3>{t(lang, 'no_match_h')}</h3><p class="muted" set:html={t(lang, 'no_match_p', { contact: lp(lang, '/contact') })} /></div>}
@@ -80,6 +98,10 @@ const loc = locale(lang);
   .filters { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto auto; align-items: stretch; }
   .results { padding-top: 28px; }
   .offer-blurb { font-weight: 600; margin: 0 0 4px; }
+  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .map-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--campo-borda); background: var(--campo); color: var(--floresta); font: inherit; font-weight: 600; font-size: .875rem; cursor: pointer; }
+  .map-toggle:hover { border-color: var(--verde); }
+  .map-toggle[aria-pressed='true'] { background: var(--menta); border-color: var(--verde); }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
   @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
