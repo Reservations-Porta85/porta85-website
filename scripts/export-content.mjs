@@ -8,7 +8,7 @@ const { data: units, error: e1 } = await db.from('units')
   .select('id,code,property_id,kind,vivin_kind,published,featured,slug,title_en,title_pt,vivin_title,description_en,description_pt,size_m2,private_bathroom,balcony,bed_type,light_view,capacity,couples_allowed,stay_types,vivin_raw').order('code');
 if (e1) throw e1;
 const { data: props, error: e2 } = await db.from('properties')
-  .select('id,code,name,address,neighbourhood,rooms_count,bathrooms_count,has_living_room,description_en,description_pt,vivin_description').order('code');
+  .select('id,code,name,neighbourhood,rooms_count,bathrooms_count,has_living_room,description_en,description_pt,vivin_description').order('code');
 if (e2) throw e2;
 const { data: ov } = await db.from('settings').select('value').eq('key', 'unit_overrides').maybeSingle();
 const out = {

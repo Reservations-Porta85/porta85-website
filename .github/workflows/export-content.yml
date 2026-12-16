@@ -1,5 +1,11 @@
 name: Export content
-on: { workflow_dispatch: {} }
+# Exports the website content (titles, descriptions, features) for review.
+# The repository is public, so the result is encrypted with the public key given when starting the run
+# and only the holder of the matching private key can read it.
+on:
+  workflow_dispatch:
+    inputs:
+      pubkey: { description: 'Base64 PEM public key', required: true }
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -8,9 +14,18 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci --omit=dev
-      - run: node scripts/export-content.mjs
+      - run: node scripts/export-content.mjs > /dev/null
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      - uses: actions/upload-artifact@v4
-        with: { name: content-export, path: content-export.json, retention-days: 1 }
+      - name: Encrypt and print
+        env: { PUBKEY: '${{ inputs.pubkey }}' }
+        run: |
+          echo "$PUBKEY" | base64 -d > pub.pem
+          gzip -9 content-export.json
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:k.bin -in content-export.json.gz -out data.enc
+          openssl pkeyutl -encrypt -pubin -inkey pub.pem -pkeyopt rsa_padding_mode:oaep -in k.bin -out k.enc
+          echo "KEY:$(base64 -w0 k.enc)"
+          base64 -w 2000 data.enc | sed 's/^/DATA:/'
+          rm -f k.bin content-export.json.gz
