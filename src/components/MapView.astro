@@ -59,6 +59,7 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
         const opening = wrap.classList.contains('map-closed');
         wrap.classList.toggle('map-closed', !opening);
         b.setAttribute('aria-pressed', String(opening));
+        const label = b.querySelector('span'); if (label && b.dataset.hide) label.textContent = (opening ? b.dataset.hide : b.dataset.show) ?? '';
         if (opening) { draw(el).then(() => setTimeout(() => (el as any)._map?.invalidateSize(), 50)); wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
       }));
     } else {

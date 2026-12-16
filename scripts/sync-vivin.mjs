@@ -146,6 +146,38 @@ async function main() {
 // Map coordinates for each house, kept in settings.geocode = { [propertyId]: { q, lat, lng, manual? } }.
 // Uses OpenStreetMap Nominatim (max 1 request per second, identified user agent). Only new or changed
 // addresses are looked up; positions fixed by hand in the back office (manual: true) are never overwritten.
+const GEO_V = 2;
+const norm = (x) => String(x ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function nominatim(params) {
+  await new Promise((r) => setTimeout(r, 1100)); // max 1 request per second
+  const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'pt', ...params });
+  const res = await fetch(url, { headers: { 'User-Agent': 'Porta85-website/1.0 (reservations@porta85.com)', 'Accept-Language': 'pt' } });
+  if (!res.ok) throw new Error('nominatim ' + res.status);
+  return res.json();
+}
+// Pick the result in the right place: same postcode (first 4 digits) or same town. Many street names repeat
+// across Greater Lisbon (e.g. Rua Padre António Vieira exists in Lisboa and in Odivelas).
+async function locate(q) {
+  const cp = (q.match(/\b(\d{4})-(\d{3})\b/) || [])[0] || null;
+  const town = norm((q.split(',').pop() || '').replace(/\d{4}-\d{3}/, '').trim() || 'lisboa');
+  const ok = (h) => {
+    const a = h.address || {};
+    if (cp && a.postcode) return a.postcode.slice(0, 4) === cp.slice(0, 4);
+    return [a.city, a.town, a.municipality, a.city_district].some((x) => norm(x) === town);
+  };
+  let hits = await nominatim({ q });
+  let hit = hits.find(ok);
+  if (!hit) {
+    const street = q.split(',')[0].trim();
+    hits = await nominatim({ street, city: town, ...(cp ? { postalcode: cp } : {}) });
+    hit = hits.find(ok) || (hits[0] && !cp ? hits[0] : null);
+  }
+  if (!hit && cp) { hits = await nominatim({ postalcode: cp }); hit = hits[0] ? { ...hits[0], approx: true } : null; }
+  return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), src: hit.approx ? 'osm-postcode' : 'osm' } : null;
+}
+
+// Map coordinates for each house, kept in settings.geocode = { [propertyId]: { q, lat, lng, manual?, v } }.
+// Only new/changed addresses (or ones from an older geocoder version) are looked up; manual positions are kept.
 async function geocode(props) {
   const { data } = await db.from('settings').select('value').eq('key', 'geocode').maybeSingle();
   const cache = data?.value ?? {};
@@ -155,17 +187,14 @@ async function geocode(props) {
     const q = (p.address || (/^[A-Z0-9_]+$/.test(p.name || '') ? '' : `${p.name}, Lisboa`)).trim();
     if (!q) continue;
     const cur = cache[p.id];
-    if (cur?.manual || (cur && cur.q === q)) continue;
+    if (cur?.manual || (cur && cur.q === q && cur.v === GEO_V)) continue;
     const lat = Number(raw.lat ?? raw.latitude), lng = Number(raw.lng ?? raw.lon ?? raw.longitude);
-    if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) { cache[p.id] = { q, lat, lng, src: 'vivin' }; changed++; continue; }
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) { cache[p.id] = { q, lat, lng, src: 'vivin', v: GEO_V }; changed++; continue; }
     if (looked >= 60) break; // spread big backlogs over several runs
     looked++;
-    await new Promise((r) => setTimeout(r, 1100));
-    const url = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: '1', countrycodes: 'pt' });
-    const res = await fetch(url, { headers: { 'User-Agent': 'Porta85-website/1.0 (reservations@porta85.com)', 'Accept-Language': 'pt' } });
-    if (!res.ok) { console.warn('nominatim', res.status); break; }
-    const hit = (await res.json())[0];
-    cache[p.id] = hit ? { q, lat: Number(hit.lat), lng: Number(hit.lon), src: 'osm' } : { q, lat: null, lng: null, src: 'osm' };
+    const r = await locate(q);
+    cache[p.id] = { q, lat: r?.lat ?? null, lng: r?.lng ?? null, src: r?.src ?? 'osm', v: GEO_V };
+    console.log(`geocode ${p.code ?? p.id}: ${q} → ${r ? `${r.lat.toFixed(5)},${r.lng.toFixed(5)} (${r.src})` : 'not found'}`);
     changed++;
   }
   if (changed) await db.from('settings').upsert({ key: 'geocode', value: cache });

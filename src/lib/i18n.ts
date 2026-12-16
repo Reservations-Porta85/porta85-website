@@ -82,7 +82,7 @@ const en = {
   add_dates: 'Add your dates to see your contract dates and every payment before you send a request.',
   share: 'Share', share_h: 'Share this room', share_dates: 'The link keeps your dates ({a} – {b}) and the price for them.', close: 'Close', copy_link: 'Copy link', copied: 'Copied!', more_home: 'More in this home', check_price: 'Check price', per_month: '/ month',
   stay_semester: 'Semester', stay_academic_year: 'Academic year', stay_flex: 'Flexible stay',
-  map_show: 'Show map', map_loading: 'Loading map…', location_h: 'Location', location_p: 'For the safety of the people who live here, we show the street and the area only. You get the exact address when your booking is confirmed.', offers_eyebrow: 'For students', offers_h: 'Stays that follow the university calendar', offers_p: 'Pick a plan and we show you the rooms free for those exact dates. Or choose your own dates: you can move in any day.',
+  map_show: 'Show map', map_hide: 'Hide map', map_loading: 'Loading map…', location_h: 'Location', location_p: 'For the safety of the people who live here, we show the street and the area only. You get the exact address when your booking is confirmed.', offers_eyebrow: 'For students', offers_h: 'Stays that follow the university calendar', offers_p: 'Pick a plan and we show you the rooms free for those exact dates. Or choose your own dates: you can move in any day.',
   offer_see: 'See rooms', offer_shortcut: 'Quick dates', offer_any: 'Any dates', duration: 'Duration', offer_applied: 'Plan applied', offer_res: '{n} rooms and studios free for the {o}, {a} to {b}.',
   months_n: '{n} months',
   // house
@@ -176,7 +176,7 @@ const pt: Dict = {
   add_dates: 'Indica as datas para veres as datas do contrato e todos os pagamentos antes de enviares o pedido.',
   share: 'Partilhar', share_h: 'Partilhar este quarto', share_dates: 'O link inclui as tuas datas ({a} – {b}) e o preço para elas.', close: 'Fechar', copy_link: 'Copiar link', copied: 'Copiado!', more_home: 'Mais nesta casa', check_price: 'Ver preço', per_month: '/ mês',
   stay_semester: 'Semestre', stay_academic_year: 'Ano letivo', stay_flex: 'Estadia flexível',
-  map_show: 'Ver mapa', map_loading: 'A carregar o mapa…', location_h: 'Localização', location_p: 'Por segurança de quem lá vive, mostramos só a rua e a zona. A morada exata é enviada quando a reserva é confirmada.', offers_eyebrow: 'Para estudantes', offers_h: 'Estadias ao ritmo do calendário académico', offers_p: 'Escolhe um plano e mostramos-te os quartos livres para essas datas. Ou escolhe as tuas datas: podes entrar em qualquer dia.',
+  map_show: 'Ver mapa', map_hide: 'Esconder mapa', map_loading: 'A carregar o mapa…', location_h: 'Localização', location_p: 'Por segurança de quem lá vive, mostramos só a rua e a zona. A morada exata é enviada quando a reserva é confirmada.', offers_eyebrow: 'Para estudantes', offers_h: 'Estadias ao ritmo do calendário académico', offers_p: 'Escolhe um plano e mostramos-te os quartos livres para essas datas. Ou escolhe as tuas datas: podes entrar em qualquer dia.',
   offer_see: 'Ver quartos', offer_shortcut: 'Datas rápidas', offer_any: 'Outras datas', duration: 'Duração', offer_applied: 'Plano aplicado', offer_res: '{n} quartos e estúdios livres para o {o}, de {a} a {b}.',
   months_n: '{n} meses',
   in_home: 'Quartos nesta casa', across_floors: 'em {n} pisos', living_room: 'sala de estar', elevator: 'elevador', all_booked: 'Está tudo reservado por agora.', other_rooms: 'Ver outros quartos',

@@ -64,7 +64,10 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
     </div>
   </section>
   <section class="wrap results">
-    <OfferCards lang={lang} offers={cfg.offers} today={today} selected={offer?.slug} compact />
+    <div class="chips-row">
+      <OfferCards lang={lang} offers={cfg.offers} today={today} selected={offer?.slug} compact />
+      {points.length > 0 && <button type="button" class="map-toggle" data-map-open="rooms-map" aria-pressed="false" data-show={t(lang, 'map_show')} data-hide={t(lang, 'map_hide')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t(lang, 'map_show')}</span></button>}
+    </div>
     {offer && <p class="offer-blurb">{lang === 'pt' ? offer.blurb_pt : offer.blurb_en}</p>}
     <div class="res-head">
     <p class="muted">
@@ -74,7 +77,6 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
         ? t(lang, 'res_dates', { n: exact.length, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
         : t(lang, 'res_all', { n: exact.length })}
     </p>
-    {points.length > 0 && <button type="button" class="map-toggle" data-map-open="rooms-map" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t(lang, 'map_show')}</span></button>}
     </div>
     <MapView id="rooms-map" points={points} lazy="open" height={440} lang={lang} />
     {exact.length > 0
@@ -99,9 +101,11 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
   .results { padding-top: 28px; }
   .offer-blurb { font-weight: 600; margin: 0 0 4px; }
   .res-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .map-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--campo-borda); background: var(--campo); color: var(--floresta); font: inherit; font-weight: 600; font-size: .875rem; cursor: pointer; }
-  .map-toggle:hover { border-color: var(--verde); }
-  .map-toggle[aria-pressed='true'] { background: var(--menta); border-color: var(--verde); }
+  .chips-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chips-row :global(.offer-chips) { margin: 0; }
+  .map-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 0; background: var(--floresta); color: #fff; font: inherit; font-weight: 700; font-size: .875rem; cursor: pointer; box-shadow: 0 6px 16px rgba(18,58,43,.18); transition: transform .15s; }
+  .map-toggle:hover { transform: translateY(-1px); }
+  .map-toggle[aria-pressed='true'] { background: var(--verde); color: var(--floresta); }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
   @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
