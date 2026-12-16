@@ -1,36 +1,7 @@
 ---
-import Base from '../../layouts/Base.astro';
-import UnitCard from '../../components/UnitCard.astro';
-import { getHome, nextMoveIn, todayISO } from '../../lib/data';
-import { fromPrice } from '../../lib/search';
+import HouseView from '../../views/HouseView.astro';
+import { getHome } from '../../lib/data';
 const home = await getHome(Astro.params.slug!);
 if (!home) return Astro.redirect('/rooms', 302);
-const today = todayISO();
-const results = home.units
-  .map((u) => ({ unit: u, moveIn: nextMoveIn(u, today), near: false, price: fromPrice(u, today), priceIsFrom: true }))
-  .filter((r) => r.moveIn)
-  .sort((a, b) => (a.moveIn! < b.moveIn! ? -1 : 1));
-const p = home.properties[0];
-const photos = home.properties.flatMap((x) => x.photos).slice(0, 5);
-const studios = home.units.filter((u) => u.kind === 'studio').length;
 ---
-<Base title={home.name} description={`${home.units.length} ${studios ? 'studios' : 'rooms'} at ${home.name}, Lisbon. See availability and prices.`} image={photos[0]}>
-  <div class="wrap" style="padding-top:28px">
-    <p class="eyebrow">{p.neighbourhood ?? 'Lisbon'}</p>
-    <h1>{home.name}</h1>
-    <p class="muted">
-      {home.units.length} {studios ? 'studios' : 'rooms'}{home.properties.length > 1 ? ` across ${home.properties.length} floors` : ''}
-      {p.bathrooms_count ? ` · ${p.bathrooms_count} bathrooms` : ''}{p.has_living_room ? ' · living room' : ''}{p.has_elevator ? ' · elevator' : ''}
-    </p>
-    {photos.length > 0 && <div class="hgallery">{photos.map((src, i) => <img src={src} alt={`${home.name}, photo ${i + 1}`} loading="lazy" />)}</div>}
-    {p.description && <p style="max-width:48em">{p.description}</p>}
-    <h2 style="margin-top:36px">Rooms in this home</h2>
-    {results.length
-      ? <div class="grid-cards">{results.map((r) => <UnitCard r={r} />)}</div>
-      : <p class="muted">Everything here is booked for now. <a href="/rooms">See other rooms</a>.</p>}
-  </div>
-</Base>
-<style>
-  .hgallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 20px 0; }
-  .hgallery img { aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; width: 100%; }
-</style>
+<HouseView lang="en" home={home} />

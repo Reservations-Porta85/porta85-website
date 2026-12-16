@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { listFaqs } from '../lib/data';
+import { t, lp, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const faqs = await listFaqs(lang);
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) };
+---
+<Base lang={lang} title={t(lang, 'how_title')} description={t(lang, 'how_desc')}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
+  <section class="section">
+    <div class="wrap narrow">
+      <p class="eyebrow">{t(lang, 'how_title')}</p>
+      <h1>{t(lang, 'how_h1')}</h1>
+      <ol class="hiw">{([1, 2, 3, 4, 5] as const).map((i) => <li><h3>{t(lang, `h${i}_t` as any)}</h3><p>{t(lang, `h${i}_p` as any)}</p></li>)}</ol>
+    </div>
+  </section>
+  <section class="section menta" id="faq">
+    <div class="wrap narrow">
+      <h2>{t(lang, 'faq_h2')}</h2>
+      <div class="faq">{faqs.map((f: any) => <details><summary>{f.question}</summary><p>{f.answer}</p></details>)}</div>
+      <p class="muted" style="margin-top:24px" set:html={t(lang, 'faq_more', { c: lp(lang, '/contact') })} />
+    </div>
+  </section>
+</Base>
+<style>
+  .narrow { max-width: 800px; }
+  .hiw { padding-left: 1.4em; display: grid; gap: 10px; }
+  .hiw h3 { margin-bottom: .2em; }
+  .hiw p { color: var(--cinza); }
+  .faq details { background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
+  .faq summary { font-weight: 700; cursor: pointer; }
+  .faq p { margin: 10px 0 0; color: var(--cinza); }
+</style>

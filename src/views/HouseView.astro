@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import UnitCard from '../components/UnitCard.astro';
+import { nextMoveIn, todayISO, type Unit, type Property } from '../lib/data';
+import { fromPrice } from '../lib/search';
+import { t, lp, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; home: { name: string; properties: Property[]; units: Unit[] } }
+const { lang, home } = Astro.props;
+const today = todayISO();
+const results = home.units
+  .map((u) => ({ unit: u, moveIn: nextMoveIn(u, today), near: false, price: fromPrice(u, today), priceIsFrom: true }))
+  .filter((r) => r.moveIn)
+  .sort((a, b) => (a.moveIn! < b.moveIn! ? -1 : 1));
+const p = home.properties[0];
+const photos = home.properties.flatMap((x) => x.photos).slice(0, 6);
+const studios = home.units.filter((u) => u.kind === 'studio').length;
+const desc = home.properties.map((x) => x.description).find(Boolean);
+const bits = [
+  `${home.units.length} ${studios ? t(lang, 'studios').toLowerCase() : t(lang, 'rooms').toLowerCase()}`,
+  home.properties.length > 1 ? t(lang, 'across_floors', { n: home.properties.length }) : null,
+  p.bathrooms_count ? t(lang, 'bathrooms', { n: p.bathrooms_count }) : null,
+  p.has_living_room ? t(lang, 'living_room') : null,
+  p.has_elevator ? t(lang, 'elevator') : null,
+].filter(Boolean).join(' · ');
+---
+<Base lang={lang} title={home.name} description={`${bits} · ${p.neighbourhood ?? 'Lisboa'}`} image={photos[0]}>
+  <div class="wrap" style="padding-top:28px">
+    <p class="eyebrow">{p.neighbourhood ?? 'Lisboa'}</p>
+    <h1>{home.name}</h1>
+    <p class="muted">{bits}</p>
+    {photos.length > 0 && <div class="hgallery">{photos.map((src, i) => <img src={src} alt={`${home.name} · ${i + 1}`} loading="lazy" />)}</div>}
+    {desc && <p style="max-width:48em;white-space:pre-line">{desc}</p>}
+    <h2 style="margin-top:36px">{t(lang, 'in_home')}</h2>
+    {results.length
+      ? <div class="grid-cards">{results.map((r) => <UnitCard r={r} lang={lang} />)}</div>
+      : <p class="muted">{t(lang, 'all_booked')} <a href={lp(lang, '/rooms')}>{t(lang, 'other_rooms')}</a>.</p>}
+  </div>
+</Base>
+<style>
+  .hgallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 20px 0; }
+  .hgallery img { aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; width: 100%; }
+</style>

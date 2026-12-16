@@ -3,58 +3,76 @@ import Admin from '../../layouts/Admin.astro';
 import { db } from '../../lib/data';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
-  if (f.get('bulk') === 'rooms_studios') {
-    // publish every room and studio (apartments stay hidden until their phase)
+  const bulk = f.get('bulk');
+  if (bulk === 'rooms_studios') {
     const { data: all } = await db().from('units').select('id,kind,vivin_kind');
     const ids = (all ?? []).filter((u: any) => ['room', 'studio'].includes(u.kind ?? u.vivin_kind)).map((u: any) => u.id);
     if (ids.length) await db().from('units').update({ published: true }).in('id', ids);
-  } else if (f.get('bulk') === 'none') {
+  } else if (bulk === 'none') {
     await db().from('units').update({ published: false }).neq('id', '');
+  } else if (bulk === 'property') {
+    await db().from('units').update({ published: f.get('published') === '1' }).eq('property_id', String(f.get('property_id')));
   } else {
     await db().from('units').update({ published: f.get('published') === '1' }).eq('id', String(f.get('id')));
   }
   return Astro.redirect('/admin/portfolio' + Astro.url.search, 303);
 }
-const show = Astro.url.searchParams.get('show') ?? 'all';
-let q = db().from('units').select('id,code,kind,vivin_kind,title_en,vivin_title,published,base_rent,rent_type,available_from,photos,vivin_photos,slug,property:properties(name,code,building:buildings(name))').order('code');
-if (show === 'published') q = q.eq('published', true);
-if (show === 'hidden') q = q.eq('published', false);
-const { data: units } = await q;
+const qtext = (Astro.url.searchParams.get('q') ?? '').trim().toLowerCase();
+const { data: units } = await db().from('units')
+  .select('id,code,kind,vivin_kind,title_en,vivin_title,published,base_rent,rent_type,available_from,photos,vivin_photos,stay_types,property_id')
+  .order('code');
+const { data: props } = await db().from('properties').select('id,code,name,building:buildings(name)').order('code');
 const { data: lastOk } = await db().from('sync_log').select('finished_at').eq('ok', true).order('id', { ascending: false }).limit(1).maybeSingle();
-const { data: lastAny } = await db().from('sync_log').select('ok,error,started_at').order('id', { ascending: false }).limit(1).maybeSingle();
+const groups = (props ?? []).map((p: any) => ({ p, units: (units ?? []).filter((u: any) => u.property_id === p.id) }))
+  .filter((g) => g.units.length)
+  .filter((g) => !qtext || [g.p.code, g.p.name, g.p.building?.name, ...g.units.flatMap((u: any) => [u.code, u.title_en, u.vivin_title])].some((x) => String(x ?? '').toLowerCase().includes(qtext)));
 const total = units?.length ?? 0;
 const pub = units?.filter((u: any) => u.published).length ?? 0;
+const kindPt: Record<string, string> = { room: 'Quarto', studio: 'Estúdio', apartment: 'Apartamento' };
+const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
 ---
 <Admin title="Portefólio">
-  <p class="muted">Última sincronização com o Vivin: <strong>{lastOk?.finished_at ? new Date(lastOk.finished_at).toLocaleString('pt-PT') : 'ainda não houve'}</strong>
-    {lastAny && lastAny.ok === false && <span class="error-text"> · a última tentativa falhou: {lastAny.error}</span>}
-    · Preços e disponibilidade vêm do Vivin (corre a cada 30 min).</p>
+  <p class="muted">{pub} de {total} units publicadas · {groups.length} casas · última sincronização com o Vivin: <strong>{lastOk?.finished_at ? new Date(lastOk.finished_at).toLocaleString('pt-PT') : '—'}</strong>. Preços e disponibilidade vêm do Vivin.</p>
   <div class="toolbar">
-    {[['all', `Todas (${show === 'all' ? total : '…'})`], ['published', 'Publicadas'], ['hidden', 'Escondidas']].map(([v, l]) => <a class={`btn ${show === v ? 'btn-primary' : 'btn-outline'}`} style="padding:.4em .9em" href={`?show=${v}`}>{l}</a>)}
-    {show === 'all' && <span class="muted small">{pub} publicadas de {total}</span>}
+    <form method="get" style="display:flex;gap:8px"><input name="q" value={qtext} placeholder="Procurar casa, código ou título…" style="min-width:280px" /><button class="btn btn-outline" style="padding:.4em .9em">Procurar</button></form>
     <span style="flex:1"></span>
     <form method="post"><input type="hidden" name="bulk" value="rooms_studios" /><button class="btn btn-green" style="padding:.4em .9em">Publicar todos os quartos e estúdios</button></form>
     <form method="post" onsubmit="return confirm('Esconder todas as units do site?')"><input type="hidden" name="bulk" value="none" /><button class="btn btn-outline" style="padding:.4em .9em">Esconder tudo</button></form>
   </div>
-  <table class="tbl">
-    <thead><tr><th>Unit</th><th>Casa / edifício</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Fotos</th><th>Site</th></tr></thead>
-    <tbody>{(units ?? []).map((u: any) => (
-      <tr>
-        <td><strong>{u.code ?? u.id}</strong><div class="small muted">{u.title_en ?? u.vivin_title ?? 'sem título'}</div></td>
-        <td class="small">{u.property?.building?.name ?? u.property?.code ?? u.property?.name}</td>
-        <td>{u.kind ?? u.vivin_kind}</td>
-        <td>€{u.base_rent ?? '—'}{u.rent_type === 'variable' && <span class="small muted"> (varia)</span>}</td>
-        <td class="small">{u.available_from ?? '—'}</td>
-        <td>{(u.photos?.length ? u.photos : u.vivin_photos ?? []).length}</td>
-        <td>
-          <form method="post" style="display:flex;gap:6px;align-items:center">
-            <input type="hidden" name="id" value={u.id} /><input type="hidden" name="published" value={u.published ? '0' : '1'} />
-            <span class={`st ${u.published ? 'st-booked' : 'st-lost'}`}>{u.published ? 'Publicada' : 'Escondida'}</span>
-            <button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{u.published ? 'Esconder' : 'Publicar'}</button>
-            {u.published && <a class="small" href={`/rooms/${u.code ?? u.id}`} target="_blank">ver</a>}
-          </form>
-        </td>
-      </tr>
-    ))}</tbody>
-  </table>
+  {groups.map(({ p, units: us }) => {
+    const np = us.filter((u: any) => u.published).length;
+    return (
+      <details class="admin-group" open={Boolean(qtext)}>
+        <summary>
+          <strong>{p.code ?? p.name}</strong>
+          <span class="muted small">{p.building?.name ?? (p.code ? p.name : '')}</span>
+          <span class="small">{us.length} units · {np} publicadas</span>
+          <span style="flex:1"></span>
+          <a class="btn btn-outline" style="padding:.25em .8em;font-size:.85rem" href={`/admin/properties/${p.id}`}>Editar casa</a>
+          <form method="post" style="display:inline"><input type="hidden" name="bulk" value="property" /><input type="hidden" name="property_id" value={p.id} /><input type="hidden" name="published" value={np === us.length ? '0' : '1'} /><button class="btn btn-outline" style="padding:.25em .8em;font-size:.85rem">{np === us.length ? 'Esconder casa' : 'Publicar casa'}</button></form>
+        </summary>
+        <table class="tbl">
+          <thead><tr><th>Unit</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Estadias</th><th>Fotos</th><th>Site</th><th></th></tr></thead>
+          <tbody>{us.map((u: any) => (
+            <tr>
+              <td><a href={`/admin/units/${u.id}`}><strong>{u.code ?? u.id}</strong></a><div class="small muted">{u.title_en ?? u.vivin_title ?? 'sem título'}</div></td>
+              <td>{kindPt[u.kind ?? u.vivin_kind] ?? '—'}</td>
+              <td>€{u.base_rent ?? '—'}{u.rent_type === 'variable' && <span class="small muted"> (varia)</span>}</td>
+              <td class="small">{u.available_from ?? '—'}</td>
+              <td class="small">{(u.stay_types ?? []).map((s: string) => stayPt[s] ?? s).join(', ')}</td>
+              <td>{(u.photos?.length ? u.photos : u.vivin_photos ?? []).length}</td>
+              <td>
+                <form method="post" style="display:flex;gap:6px;align-items:center">
+                  <input type="hidden" name="id" value={u.id} /><input type="hidden" name="published" value={u.published ? '0' : '1'} />
+                  <span class={`st ${u.published ? 'st-booked' : 'st-lost'}`}>{u.published ? 'Publicada' : 'Escondida'}</span>
+                  <button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{u.published ? 'Esconder' : 'Publicar'}</button>
+                </form>
+              </td>
+              <td><a class="btn btn-primary" style="padding:.25em .8em;font-size:.85rem" href={`/admin/units/${u.id}`}>Editar</a></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </details>
+    );
+  })}
 </Admin>

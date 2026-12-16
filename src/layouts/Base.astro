@@ -1,24 +1,33 @@
 ---
 import '../styles/global.css';
 import { getSetting } from '../lib/data';
-interface Props { title: string; description?: string; image?: string; bookbar?: boolean; noindex?: boolean }
-const { title, description = 'Rooms and studios in Lisbon for students and young professionals. Transparent prices, bills included, no service fees.', image, bookbar = false, noindex = false } = Astro.props;
+import { t, lp, altPath, type Lang } from '../lib/i18n';
+interface Props { title: string; description?: string; image?: string; bookbar?: boolean; noindex?: boolean; lang?: Lang }
+const { lang = 'en', title, image, bookbar = false, noindex = false } = Astro.props;
+const description = Astro.props.description ?? t(lang, 'meta_default');
+const site = Astro.site ?? Astro.url;
+const enUrl = new URL(altPath(Astro.url, 'en').split('?')[0], site).toString();
+const ptUrl = new URL(altPath(Astro.url, 'pt').split('?')[0], site).toString();
 const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
 const pageUrl = new URL(Astro.url.pathname + Astro.url.search, Astro.site ?? Astro.url).toString();
 const ogImage = image ?? new URL('/og-default.png', Astro.site ?? Astro.url).toString();
-const waText = encodeURIComponent(`Hi Porta 85! I have a question about ${pageUrl}`);
+const waText = encodeURIComponent(`${t(lang, 'wa_hello')} ${pageUrl}`);
 const fullTitle = title.includes('Porta 85') ? title : `${title} · Porta 85`;
 ---
 <!doctype html>
-<html lang="en">
+<html lang={lang === 'pt' ? 'pt-PT' : 'en'}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{fullTitle}</title>
   <meta name="description" content={description} />
   <link rel="canonical" href={pageUrl} />
+  <link rel="alternate" hreflang="en" href={enUrl} />
+  <link rel="alternate" hreflang="pt-PT" href={ptUrl} />
+  <link rel="alternate" hreflang="x-default" href={enUrl} />
   {noindex && <meta name="robots" content="noindex" />}
   <meta property="og:type" content="website" />
+  <meta property="og:locale" content={lang === 'pt' ? 'pt_PT' : 'en_GB'} />
   <meta property="og:site_name" content="Porta 85" />
   <meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} />
@@ -32,16 +41,17 @@ const fullTitle = title.includes('Porta 85') ? title : `${title} · Porta 85`;
   <slot name="head" />
 </head>
 <body class={bookbar ? 'has-bookbar' : ''}>
-  <a class="sr-only" href="#main">Skip to content</a>
+  <a class="sr-only" href="#main">{t(lang, 'skip')}</a>
   <header class="site-header">
     <div class="wrap">
-      <a class="logo" href="/" aria-label="Porta 85 home"><img src="/brand/logo-light-bg.svg" alt="Porta 85" width="61" height="46" /></a>
+      <a class="logo" href={lp(lang, '/')} aria-label="Porta 85"><img src="/brand/logo-light-bg.svg" alt="Porta 85" width="61" height="46" /></a>
       <nav class="nav" id="nav" aria-label="Main">
-        <a class="nav-link" href="/how-it-works">How it works</a>
-        <a class="nav-link" href="/how-it-works#faq">FAQ</a>
-        <a class="nav-link" href="/contact">Contact</a>
-        <a class="btn btn-primary" href="/rooms">Find a room</a>
-        <button class="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav" onclick="const n=document.getElementById('nav');const o=n.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰</button>
+        <a class="nav-link" href={lp(lang, '/how-it-works')}>{t(lang, 'nav_how')}</a>
+        <a class="nav-link" href={lp(lang, '/how-it-works') + '#faq'}>{t(lang, 'nav_faq')}</a>
+        <a class="nav-link" href={lp(lang, '/contact')}>{t(lang, 'nav_contact')}</a>
+        <a class="nav-link lang-switch" href={altPath(Astro.url, lang === 'pt' ? 'en' : 'pt')} hreflang={lang === 'pt' ? 'en' : 'pt'} lang={lang === 'pt' ? 'en' : 'pt'}>{lang === 'pt' ? 'EN' : 'PT'}</a>
+        <a class="btn btn-primary" href={lp(lang, '/rooms')}>{t(lang, 'nav_find')}</a>
+        <button class="menu-toggle" aria-label={t(lang, 'menu')}" aria-expanded="false" aria-controls="nav" onclick="const n=document.getElementById('nav');const o=n.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰</button>
       </nav>
     </div>
   </header>
@@ -51,42 +61,41 @@ const fullTitle = title.includes('Porta 85') ? title : `${title} · Porta 85`;
       <div class="footer-grid">
         <div>
           <img src="/brand/logo-dark-bg.svg" alt="Porta 85" width="80" height="60" style="height:60px;width:auto;margin-bottom:16px" />
-          <p class="small">Rooms and studios in Lisbon for students and young professionals. A Lisbon company, with transparent prices and no service fees.</p>
+          <p class="small">{t(lang, 'foot_about')}</p>
         </div>
         <div>
-          <h4>Stay with us</h4>
+          <h4>{t(lang, 'foot_stay')}</h4>
           <ul>
-            <li><a href="/rooms">Find a room</a></li>
-            <li><a href="/rooms?kind=studio">Studios</a></li>
-            <li><a href="/how-it-works">How it works</a></li>
-            <li><a href="/how-it-works#faq">FAQ</a></li>
+            <li><a href={lp(lang, '/rooms')}>{t(lang, 'nav_find')}</a></li>
+            <li><a href={lp(lang, '/rooms') + '?kind=studio'}>{t(lang, 'foot_studios')}</a></li>
+            <li><a href={lp(lang, '/how-it-works')}>{t(lang, 'nav_how')}</a></li>
+            <li><a href={lp(lang, '/how-it-works') + '#faq'}>{t(lang, 'nav_faq')}</a></li>
           </ul>
         </div>
         <div>
-          <h4>Contact</h4>
+          <h4>{t(lang, 'foot_contact')}</h4>
           <ul>
             <li><a href="mailto:reservations@porta85.com">reservations@porta85.com</a></li>
             <li><a href={`https://wa.me/${whatsapp}`} rel="noopener">WhatsApp</a></li>
-            <li><a href="/contact">Send a message</a></li>
+            <li><a href={lp(lang, '/contact')}>{t(lang, 'foot_send')}</a></li>
           </ul>
         </div>
         <div>
-          <h4>Legal</h4>
+          <h4>{t(lang, 'foot_legal')}</h4>
           <ul>
-            <li><a href="/legal/terms">Terms</a></li>
-            <li><a href="/legal/privacy">Privacy policy</a></li>
-            <li><a href="/legal/cookies">Cookies</a></li>
+            <li><a href={lp(lang, '/legal/terms')}>{t(lang, 'terms')}</a></li>
+            <li><a href={lp(lang, '/legal/privacy')}>{t(lang, 'privacy')}</a></li>
+            <li><a href={lp(lang, '/legal/cookies')}>{t(lang, 'cookies')}</a></li>
             <li><a href="https://www.livroreclamacoes.pt" rel="noopener">Livro de Reclamações</a></li>
           </ul>
         </div>
       </div>
       <div class="footer-legal">
         <span>© {new Date().getFullYear()} Porta 85 · GLC85 Consulting, Unipessoal Lda · NIPC 514636998</span>
-        <span>Praceta Cardeal Patriarca José Policarpo 4, Bloco 1, 1 D, 1885-018 Moscavide</span>
       </div>
     </div>
   </footer>
-  <a class="wa-float" href={`https://wa.me/${whatsapp}?text=${waText}`} rel="noopener" aria-label="Chat with us on WhatsApp">
+  <a class="wa-float" href={`https://wa.me/${whatsapp}?text=${waText}`} rel="noopener" aria-label={t(lang, 'wa_label')}>
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1s-.5-.1-.7.1-.8 1-.9 1.2-.3.2-.6.1a8.2 8.2 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.6l.4-.5.3-.5v-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.1 1.1 0 0 0-.8.4 3.4 3.4 0 0 0-1 2.5 5.9 5.9 0 0 0 1.2 3.1 13.4 13.4 0 0 0 5.2 4.6c1.9.8 2.7.9 3.6.7a3.1 3.1 0 0 0 2-1.4 2.5 2.5 0 0 0 .2-1.4c-.1-.1-.3-.2-.6-.3M12 21.8a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8m8.4-18.2A11.8 11.8 0 0 0 1.8 17.9L.1 24l6.3-1.7a11.8 11.8 0 0 0 5.6 1.4A11.8 11.8 0 0 0 20.4 3.6"/></svg>
   </a>
 </body>

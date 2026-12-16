@@ -1,0 +1,121 @@
+---
+// Porta 85 date range picker: one popover for move-in and move-out, two months, booked days shown.
+// Works as a normal GET form field (hidden inputs named `in` and `out`).
+import { t, locale, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; valueIn?: string; valueOut?: string; blocks?: { from: string; to: string }[]; minDate?: string; compact?: boolean; id?: string }
+const { lang, valueIn = '', valueOut = '', blocks = [], minDate = new Date().toISOString().slice(0, 10), compact = false, id = 'dr' + Math.random().toString(36).slice(2, 8) } = Astro.props;
+const labels = {
+  in: t(lang, 'move_in'), out: t(lang, 'move_out'), pickIn: t(lang, 'cal_pick_in'), pickOut: t(lang, 'cal_pick_out'),
+  clear: t(lang, 'cal_clear'), done: t(lang, 'cal_done'), busy: t(lang, 'cal_busy'), select: t(lang, 'cal_select'),
+};
+const loc = locale(lang);
+---
+<div class={`dr ${compact ? 'dr-compact' : ''}`} id={id} data-loc={loc} data-min={minDate} data-blocks={JSON.stringify(blocks)} data-labels={JSON.stringify(labels)}>
+  <input type="hidden" name="in" value={valueIn} />
+  <input type="hidden" name="out" value={valueOut} />
+  <button type="button" class="dr-field" data-part="in" aria-haspopup="dialog"><span class="dr-label">{labels.in}</span><span class="dr-value" data-empty={labels.select}></span></button>
+  <button type="button" class="dr-field" data-part="out" aria-haspopup="dialog"><span class="dr-label">{labels.out}</span><span class="dr-value" data-empty={labels.select}></span></button>
+  <div class="dr-pop" role="dialog" aria-modal="false" hidden>
+    <div class="dr-head"><button type="button" class="dr-nav" data-dir="-1" aria-label="Previous month">‹</button><p class="dr-hint"></p><button type="button" class="dr-nav" data-dir="1" aria-label="Next month">›</button></div>
+    <div class="dr-months"></div>
+    <div class="dr-foot"><span class="dr-legend"><i></i> {labels.busy}</span><span style="flex:1"></span><button type="button" class="dr-clear">{labels.clear}</button><button type="button" class="btn btn-primary dr-done">{labels.done}</button></div>
+  </div>
+</div>
+
+<script>
+  const MS = 86400000;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const parse = (s: string) => new Date(s + 'T00:00:00Z');
+  function init(root: HTMLElement) {
+    if (root.dataset.ready) return; root.dataset.ready = '1';
+    const loc = root.dataset.loc!, min = root.dataset.min!;
+    const L = JSON.parse(root.dataset.labels!);
+    const blocks: { from: string; to: string }[] = JSON.parse(root.dataset.blocks || '[]');
+    const inIn = root.querySelector<HTMLInputElement>('input[name=in]')!, inOut = root.querySelector<HTMLInputElement>('input[name=out]')!;
+    const pop = root.querySelector<HTMLElement>('.dr-pop')!, months = root.querySelector<HTMLElement>('.dr-months')!, hint = root.querySelector<HTMLElement>('.dr-hint')!;
+    const fields = root.querySelectorAll<HTMLElement>('.dr-field');
+    let a = inIn.value, b = inOut.value, picking: 'in' | 'out' = 'in';
+    let view = parse(a || min); view = new Date(Date.UTC(view.getUTCFullYear(), view.getUTCMonth(), 1));
+    const busy = (d: string) => blocks.some((x) => x.from <= d && x.to >= d);
+    const fmt = (d: string) => parse(d).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const wk = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(loc, { weekday: 'narrow', timeZone: 'UTC' }));
+    function paintFields() {
+      fields.forEach((f) => {
+        const v = f.dataset.part === 'in' ? a : b; const el = f.querySelector<HTMLElement>('.dr-value')!;
+        el.textContent = v ? fmt(v) : el.dataset.empty!; el.classList.toggle('empty', !v);
+        f.classList.toggle('active', !pop.hidden && f.dataset.part === picking);
+      });
+      inIn.value = a; inOut.value = b;
+    }
+    function month(base: Date) {
+      const y = base.getUTCFullYear(), m = base.getUTCMonth();
+      const first = new Date(Date.UTC(y, m, 1)); const offset = (first.getUTCDay() + 6) % 7; const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const mt = first.toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      let h = `<div class="dr-month"><p class="dr-mtitle">${mt.charAt(0).toUpperCase() + mt.slice(1)}</p><div class="dr-grid">`;
+      h += wk.map((w) => `<span class="dr-wd">${w}</span>`).join('') + '<span></span>'.repeat(offset);
+      for (let d = 1; d <= dim; d++) {
+        const s = iso(new Date(Date.UTC(y, m, d)));
+        const past = s < min, isBusy = busy(s);
+        const cls = ['dr-day', past ? 'past' : '', isBusy ? 'busy' : '', s === a ? 'start' : '', s === b ? 'end' : '', a && b && s > a && s < b ? 'mid' : ''].filter(Boolean).join(' ');
+        h += `<button type="button" class="${cls}" data-d="${s}" ${past ? 'disabled' : ''} aria-label="${fmt(s)}${isBusy ? ' · ' + L.busy : ''}">${d}</button>`;
+      }
+      return h + '</div></div>';
+    }
+    function paint() {
+      const next = new Date(Date.UTC(view.getUTCFullYear(), view.getUTCMonth() + 1, 1));
+      months.innerHTML = month(view) + month(next);
+      hint.textContent = picking === 'in' ? L.pickIn : L.pickOut;
+      paintFields();
+    }
+    function open(part: 'in' | 'out') { picking = part === 'out' && !a ? 'in' : part; pop.hidden = false; paint(); }
+    function close() { pop.hidden = true; paintFields(); }
+    fields.forEach((f) => f.addEventListener('click', () => (pop.hidden || picking !== f.dataset.part ? open(f.dataset.part as any) : close())));
+    root.querySelectorAll<HTMLElement>('.dr-nav').forEach((n) => n.addEventListener('click', () => { view = new Date(Date.UTC(view.getUTCFullYear(), view.getUTCMonth() + Number(n.dataset.dir), 1)); paint(); }));
+    months.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('.dr-day'); if (!el || el.hasAttribute('disabled')) return;
+      const d = el.dataset.d!;
+      if (picking === 'in' || (a && d <= a)) { a = d; if (b && b <= a) b = ''; picking = 'out'; paint(); }
+      else { b = d; paint(); close(); root.dispatchEvent(new CustomEvent('dr:change', { bubbles: true })); }
+    });
+    root.querySelector('.dr-clear')!.addEventListener('click', () => { a = ''; b = ''; picking = 'in'; paint(); });
+    root.querySelector('.dr-done')!.addEventListener('click', close);
+    document.addEventListener('click', (e) => { if (!pop.hidden && !root.contains(e.target as Node)) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
+    paintFields();
+  }
+  document.querySelectorAll<HTMLElement>('.dr').forEach(init);
+</script>
+
+<style is:global>
+  .dr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .dr-field { display: grid; text-align: left; gap: 2px; background: #fff; border: 1.5px solid var(--cinza); border-radius: 10px; padding: .45em .85em; font: inherit; color: var(--floresta); cursor: pointer; min-width: 0; }
+  .dr-field.active { border-color: var(--floresta); box-shadow: 0 0 0 3px var(--menta-media); }
+  .dr-label { font-size: .75rem; font-weight: 600; color: var(--cinza); }
+  .dr-value { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dr-value.empty { color: var(--cinza); font-weight: 400; }
+  .dr-pop { position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; background: #fff; border-radius: var(--radius-lg); box-shadow: 0 12px 40px rgba(18,58,43,.18); padding: 16px; width: max-content; max-width: min(640px, 92vw); }
+  .dr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .dr-hint { margin: 0; font-weight: 700; font-size: .95rem; }
+  .dr-nav { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--linhas); background: #fff; font-size: 1.3rem; cursor: pointer; color: var(--floresta); }
+  .dr-nav:hover { background: var(--menta); }
+  .dr-months { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .dr-mtitle { text-align: center; font-weight: 700; margin: 4px 0 8px; }
+  .dr-grid { display: grid; grid-template-columns: repeat(7, 38px); gap: 2px 0; }
+  .dr-wd { text-align: center; font-size: .75rem; color: var(--cinza); font-weight: 600; padding-bottom: 4px; }
+  .dr-day { height: 38px; border: 0; background: transparent; font: inherit; font-size: .9rem; color: var(--floresta); cursor: pointer; border-radius: 10px; }
+  .dr-day:hover:not(:disabled) { background: var(--menta); }
+  .dr-day.past { color: #b7c2bd; cursor: default; }
+  .dr-day.busy { color: #9aa6a0; text-decoration: line-through; background: repeating-linear-gradient(135deg, transparent 0 4px, #eef2ef 4px 8px); }
+  .dr-day.mid { background: var(--menta); border-radius: 0; }
+  .dr-day.start, .dr-day.end { background: var(--floresta); color: #fff; font-weight: 700; }
+  .dr-foot { display: flex; align-items: center; gap: 10px; margin-top: 12px; border-top: 1px solid var(--linhas); padding-top: 12px; }
+  .dr-legend { font-size: .8rem; color: var(--cinza); display: inline-flex; align-items: center; gap: 6px; }
+  .dr-legend i { width: 16px; height: 16px; border-radius: 4px; background: repeating-linear-gradient(135deg, #fff 0 3px, #dfe6e2 3px 6px); border: 1px solid var(--linhas); }
+  .dr-clear { background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; color: var(--floresta); }
+  .dr-done { padding: .5em 1.1em; }
+  @media (max-width: 700px) {
+    .dr-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; max-width: none; width: auto; max-height: 85vh; overflow: auto; }
+    .dr-months { grid-template-columns: 1fr; }
+    .dr-grid { grid-template-columns: repeat(7, 1fr); }
+  }
+</style>

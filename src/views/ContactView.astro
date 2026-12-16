@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSetting } from '../lib/data';
+import { t, lp, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
+const sent = Astro.url.searchParams.get('sent') === '1';
+const error = Astro.url.searchParams.get('error');
+---
+<Base lang={lang} title={t(lang, 'contact_title')} description={t(lang, 'contact_desc')}>
+  <section class="section">
+    <div class="wrap contact">
+      <div>
+        <p class="eyebrow">{t(lang, 'contact_title')}</p>
+        <h1>{t(lang, 'contact_h1')}</h1>
+        <p class="muted">{t(lang, 'contact_lead')}</p>
+        <p><strong>Email</strong><br /><a href="mailto:reservations@porta85.com">reservations@porta85.com</a></p>
+        <p><strong>WhatsApp</strong><br /><a href={`https://wa.me/${whatsapp}`} rel="noopener">+{whatsapp.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}</a></p>
+      </div>
+      <div class="panel">
+        {sent ? <div class="notice"><h3>{t(lang, 'msg_sent_h')}</h3><p>{t(lang, 'msg_sent_p')}</p></div> : (
+          <form method="post" action="/api/lead">
+            <input type="hidden" name="kind" value="contact" /><input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="return" value={lp(lang, '/contact')} />
+            {error && <p class="notice error">{error}</p>}
+            <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+            <div class="field"><label for="c-name">{t(lang, 'name')}</label><input id="c-name" name="name" required autocomplete="name" /></div>
+            <div class="field"><label for="c-email">{t(lang, 'email')}</label><input id="c-email" name="email" type="email" required autocomplete="email" /></div>
+            <div class="field"><label for="c-msg">{t(lang, 'message')}</label><textarea id="c-msg" name="message" required></textarea></div>
+            <label class="checkbox"><input type="checkbox" name="consent" value="1" required /> <span set:html={t(lang, 'consent_contact', { p: lp(lang, '/legal/privacy') })} /></label>
+            <button class="btn btn-primary btn-block" type="submit">{t(lang, 'send_msg')}</button>
+          </form>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
+</style>

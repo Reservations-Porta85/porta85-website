@@ -22,10 +22,10 @@ const links = [
 <body>
   <div class="admin">
     <aside class="admin-side">
-      <img src="/brand/logo-dark-bg.svg" alt="Porta 85" style="height:48px;margin:0 0 20px 10px" />
-      {links.map(([href, label]) => <a href={href} class={p.startsWith(href) ? 'on' : ''}>{label}</a>)}
+      <img src="/brand/logo-light-bg.svg" alt="Porta 85" style="height:48px;margin:0 0 20px 10px" />
+      {links.map(([href, label]) => <a href={href} class={p.startsWith(href) || (href === '/admin/portfolio' && (p.startsWith('/admin/units') || p.startsWith('/admin/properties'))) ? 'on' : ''}>{label}</a>)}
       <a href="/" target="_blank">Ver site ↗</a>
-      <form method="post" action="/admin/login?logout=1" style="margin-top:20px"><button class="btn btn-outline" style="color:#fff;border-color:#fff;width:100%">Sair</button></form>
+      <form method="post" action="/admin/login?logout=1" style="margin-top:20px"><button class="btn btn-outline" style="width:100%">Sair</button></form>
       <p class="small" style="margin:16px 10px 0;opacity:.7">{Astro.locals.admin}</p>
     </aside>
     <main class="admin-main"><h1 style="font-size:1.8rem">{title}</h1><slot /></main>

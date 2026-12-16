@@ -1,0 +1,7 @@
+---
+import HouseView from '../../../views/HouseView.astro';
+import { getHome } from '../../../lib/data';
+const home = await getHome(Astro.params.slug!);
+if (!home) return Astro.redirect('/pt/rooms', 302);
+---
+<HouseView lang="pt" home={home} />

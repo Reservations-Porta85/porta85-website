@@ -1,0 +1,7 @@
+---
+import UnitView from '../../../views/UnitView.astro';
+import { getUnit } from '../../../lib/data';
+const u = await getUnit(Astro.params.slug!);
+if (!u) return Astro.redirect('/pt/rooms', 302);
+---
+<UnitView lang="pt" u={u} />

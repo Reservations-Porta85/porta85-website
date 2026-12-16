@@ -1,0 +1,86 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { db } from '../../../lib/data';
+const id = Astro.params.id!;
+let msg = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const txt = (k: string) => { const v = String(f.get(k) ?? '').trim(); return v === '' ? null : v; };
+  const { data: cur } = await db().from('properties').select('photos').eq('id', id).single();
+  let photos: string[] = (cur?.photos ?? []) as string[];
+  if (f.get('photos_mode') === 'vivin') photos = [];
+  const remove = f.getAll('remove_photo').map(String);
+  photos = photos.filter((p) => !remove.includes(p));
+  for (const file of f.getAll('new_photos').filter((x): x is File => x instanceof File && x.size > 0)) {
+    const path = `properties/${id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const { error } = await db().storage.from('photos').upload(path, await file.arrayBuffer(), { contentType: file.type || 'image/jpeg', upsert: true });
+    if (!error) photos.push(db().storage.from('photos').getPublicUrl(path).data.publicUrl);
+  }
+  const { error } = await db().from('properties').update({
+    neighbourhood: txt('neighbourhood'), description_en: txt('description_en'), description_pt: txt('description_pt'),
+    photos, updated_at: new Date().toISOString(),
+  }).eq('id', id);
+  let err = error?.message;
+  const stays = f.getAll('stay_all').map(String);
+  if (!err && f.get('apply_stays') === '1') {
+    const r = await db().from('units').update({ stay_types: stays.length ? stays : ['flex'] }).eq('property_id', id);
+    err = r.error?.message;
+  }
+  msg = err ? `Erro ao gravar: ${err}` : 'Alterações gravadas.';
+}
+const { data: p } = await db().from('properties').select('*').eq('id', id).maybeSingle();
+if (!p) return Astro.redirect('/admin/portfolio');
+const { data: units } = await db().from('units').select('id,code,title_en,vivin_title,published,stay_types').eq('property_id', id).order('code');
+const own: string[] = p.photos ?? [];
+const viv: string[] = p.vivin_photos ?? [];
+const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
+---
+<Admin title={`Casa ${p.code ?? p.name}`}>
+  <p><a href="/admin/portfolio">← Portefólio</a></p>
+  {msg && <p class={msg.startsWith('Erro') ? 'alert alert-err' : 'alert alert-ok'}>{msg}</p>}
+  <p class="muted small">{p.name}{p.address ? ` · ${p.address}` : ''}. Campos em branco usam o que vem do Vivin.</p>
+  <form method="post" enctype="multipart/form-data" class="card" style="padding:24px">
+    <div class="form-grid">
+      <label>Bairro (mostrado no site)<input name="neighbourhood" value={p.neighbourhood ?? ''} placeholder="Vazio = tirado do título do Vivin" /></label>
+      <span></span>
+      <label>Descrição da casa (EN)<textarea name="description_en" rows="6" placeholder={p.vivin_description ?? ''}>{p.description_en ?? ''}</textarea></label>
+      <label>Descrição da casa (PT)<textarea name="description_pt" rows="6">{p.description_pt ?? ''}</textarea></label>
+    </div>
+
+    <h2 class="h3" style="margin-top:24px">Tipos de estadia para todas as units desta casa</h2>
+    <label class="check"><input type="checkbox" name="apply_stays" value="1" /> <span>Aplicar a todas as {units?.length ?? 0} units</span></label>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px">
+      <label class="check"><input type="checkbox" name="stay_all" value="semester" checked /> <span>Semestre</span></label>
+      <label class="check"><input type="checkbox" name="stay_all" value="academic_year" /> <span>Ano letivo</span></label>
+      <label class="check"><input type="checkbox" name="stay_all" value="flex" checked /> <span>Flex</span></label>
+    </div>
+
+    <h2 class="h3" style="margin-top:24px">Fotos das zonas comuns</h2>
+    {own.length ? (
+      <>
+        <div class="thumbs">{own.map((ph) => <label style="display:grid;gap:4px"><img src={ph} alt="" /><span class="small"><input type="checkbox" name="remove_photo" value={ph} /> apagar</span></label>)}</div>
+        <label class="check small" style="margin-top:8px"><input type="checkbox" name="photos_mode" value="vivin" /> <span>Voltar a usar as fotos do Vivin</span></label>
+      </>
+    ) : (
+      <>
+        <p class="muted small">A usar as {viv.length} fotos do Vivin.</p>
+        <div class="thumbs">{viv.slice(0, 8).map((ph) => <img src={ph} alt="" />)}</div>
+      </>
+    )}
+    <label style="margin-top:10px">Adicionar fotos<input type="file" name="new_photos" accept="image/*" multiple /></label>
+    <div style="margin-top:24px"><button class="btn btn-primary">Gravar</button></div>
+  </form>
+
+  <h2 class="h3" style="margin-top:28px">Units desta casa</h2>
+  <table class="tbl">
+    <thead><tr><th>Unit</th><th>Estadias</th><th>Site</th><th></th></tr></thead>
+    <tbody>{(units ?? []).map((u: any) => (
+      <tr>
+        <td><strong>{u.code}</strong><div class="small muted">{u.title_en ?? u.vivin_title}</div></td>
+        <td class="small">{(u.stay_types ?? []).map((s: string) => stayPt[s] ?? s).join(', ')}</td>
+        <td><span class={`st ${u.published ? 'st-booked' : 'st-lost'}`}>{u.published ? 'Publicada' : 'Escondida'}</span></td>
+        <td><a class="btn btn-primary" style="padding:.25em .8em;font-size:.85rem" href={`/admin/units/${u.id}`}>Editar</a></td>
+      </tr>
+    ))}</tbody>
+  </table>
+</Admin>

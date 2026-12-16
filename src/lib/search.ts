@@ -75,7 +75,7 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
   return { exact, near };
 }
 
-export const fmtDate = (iso: string | null, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }) =>
-  iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' }) : '';
+export const fmtDate = (iso: string | null, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }, loc = 'en-GB') =>
+  iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(loc, { ...opts, timeZone: 'UTC' }) : '';
 export const eur = (n: number) => '€' + (Math.round(n * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 export const isNow = (iso: string | null) => !!iso && iso <= todayISO();

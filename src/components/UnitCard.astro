@@ -1,18 +1,21 @@
 ---
 import type { Result } from '../lib/search';
 import { fmtDate, eur, isNow } from '../lib/search';
-interface Props { r: Result; query?: string }
-const { r, query = '' } = Astro.props;
+import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
+interface Props { r: Result; query?: string; lang?: Lang }
+const { r, query = '', lang = 'en' } = Astro.props;
 const u = r.unit;
 const photo = u.photos?.[0] ?? u.property?.photos?.[0];
-const href = `/rooms/${u.slug}${query}`;
-const label = r.near || !isNow(r.moveIn) ? `Available from ${fmtDate(r.moveIn, { day: 'numeric', month: 'short' })}` : 'Available now';
+const href = lp(lang, `/rooms/${u.slug}`) + query;
+const d = fmtDate(r.moveIn, { day: 'numeric', month: 'short' }, locale(lang));
+const label = r.near || !isNow(r.moveIn) ? t(lang, 'avail_from', { d }) : t(lang, 'avail_now');
+const title = lang === 'pt' ? (u.title_pt || ptTitle(u.title)) : u.title;
 const feats = [
-  u.kind === 'studio' ? 'Studio' : 'Private room',
-  u.private_bathroom ? 'Private bathroom' : null,
-  u.size_m2 ? `${u.size_m2} m²` : null,
-  u.balcony ? 'Balcony' : null,
-  u.capacity > 1 ? `Up to ${u.capacity} people` : null,
+  u.kind === 'studio' ? t(lang, 'studio') : t(lang, 'private_room'),
+  u.private_bathroom ? t(lang, 'private_bath') : null,
+  u.size_m2 ? t(lang, 'size', { n: u.size_m2 }) : null,
+  u.balcony ? t(lang, 'balcony') : null,
+  u.capacity > 1 ? t(lang, 'up_to_people', { n: u.capacity }) : null,
 ].filter(Boolean);
 ---
 <a class="card" href={href}>
@@ -21,9 +24,9 @@ const feats = [
     <span class={`tag ${isNow(r.moveIn) && !r.near ? '' : 'sol'}`}>{label}</span>
   </div>
   <div class="card-body">
-    <div class="card-title">{u.title}</div>
-    <div class="card-meta">{u.property?.neighbourhood ?? 'Lisbon'}{u.property?.rooms_count && u.kind === 'room' ? ` · ${u.property.rooms_count}-bedroom home` : ''}</div>
+    <div class="card-title">{title}</div>
+    <div class="card-meta">{u.property?.neighbourhood ?? 'Lisboa'}{u.property?.rooms_count && u.kind === 'room' ? ` · ${t(lang, 'home_n', { n: u.property.rooms_count })}` : ''}</div>
     <div class="card-feats">{feats.map((f) => <span class="tag light">{f}</span>)}</div>
-    <div class="card-price">{r.priceIsFrom ? <small>from </small> : <small>avg. </small>}{eur(r.price)}<small> / month · bills included</small></div>
+    <div class="card-price"><small>{r.priceIsFrom ? t(lang, 'from') : t(lang, 'avg')} </small>{eur(r.price)}<small> {t(lang, 'per_month_bills')}</small></div>
   </div>
 </a>

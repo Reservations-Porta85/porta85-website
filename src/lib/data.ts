@@ -17,6 +17,8 @@ export interface Unit {
   capacity: number;
   size_m2: number | null;
   private_bathroom: boolean | null;
+  title_pt?: string | null;
+  description_pt?: string | null;
   balcony: boolean | null;
   bed_type: string | null;
   light_view: string | null;
@@ -37,6 +39,7 @@ export interface Property {
   id: string;
   name: string;
   address: string | null;
+  description_pt?: string | null;
   neighbourhood: string | null;
   building_slug: string | null;
   building_name: string | null;
@@ -166,9 +169,10 @@ export async function getSetting<T = string>(key: string, fallback: T): Promise<
 }
 
 export async function listFaqs(lang = 'en') {
-  if (!hasDb()) return DEFAULT_FAQS;
+  const fallback = lang === 'pt' ? DEFAULT_FAQS_PT : DEFAULT_FAQS;
+  if (!hasDb()) return fallback;
   const { data } = await db().from('faqs').select('*').eq('lang', lang).order('position');
-  return data?.length ? data : DEFAULT_FAQS;
+  return data?.length ? data : fallback;
 }
 
 /** "Double bedroom in Saldanha" → "Saldanha"; "… in Alameda, Lisbon" → "Alameda". */
@@ -197,11 +201,12 @@ function mapUnitRow(r: any): Unit {
     has_living_room: p.has_living_room,
     has_elevator: b?.has_elevator ?? null,
     description: p.description_en ?? p.vivin_description ?? b?.description_en ?? '',
+    description_pt: p.description_pt ?? b?.description_pt ?? null,
     photos: [...(b?.photos ?? []), ...((p.photos?.length ? p.photos : p.vivin_photos) ?? [])],
   };
   return {
     id: r.id, code: r.code ?? null, admin_fee: r.admin_fee == null ? null : Number(r.admin_fee), property_id: r.property_id, kind: r.kind ?? r.vivin_kind ?? 'room', slug: r.slug ?? slugify(`${r.title_en ?? r.vivin_title ?? 'room'}-${r.code ?? r.id}`),
-    title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, description: r.description_en ?? '', capacity: r.capacity ?? 1,
+    title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, title_pt: r.title_pt ?? null, description: r.description_en ?? '', description_pt: r.description_pt ?? null, capacity: r.capacity ?? 1,
     size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type,
     light_view: r.light_view, cycle: r.cycle, stay_types: r.stay_types ?? ['semester', 'flex'],
     photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
@@ -220,4 +225,16 @@ export const DEFAULT_FAQS = [
   { question: 'Can I leave earlier?', answer: 'Yes, after one third of your contract has passed, with 60 days of notice.' },
   { question: 'Is it safe to book directly with Porta 85?', answer: 'Yes. Porta 85 is a Lisbon company (GLC85 Consulting, Unipessoal Lda). You only pay after we confirm your booking, through our tenant portal, and you sign a proper rental contract.' },
   { question: 'Do I need to create an account?', answer: 'No. Just send a request. Once your booking is confirmed, you get access to our tenant portal for your contract and payments.' },
+];
+
+export const DEFAULT_FAQS_PT = [
+  { question: 'O que está incluído na renda?', answer: 'Água, luz e gás até €40 por mês, internet ilimitada, limpeza semanal das zonas comuns, condomínio e um conjunto de roupa de cama e toalhas. Todos os quartos têm também secretária e cadeira.' },
+  { question: 'E se as despesas passarem dos €40?', answer: 'Se as despesas da casa ultrapassarem o valor incluído, o excedente é dividido por igual entre os quartos da casa (nos estúdios, entre os estúdios do mesmo piso). Partilhamos as faturas contigo para veres exatamente o que foi gasto.' },
+  { question: 'Há caução?', answer: 'Sim, uma caução de um mês de renda. É devolvida no fim da estadia, depois de verificado o quarto e acertados eventuais valores em falta.' },
+  { question: 'O que é a taxa administrativa?', answer: 'Um pagamento único por reserva, que cobre a preparação do contrato e o check-in. Se prolongares o contrato, não voltas a pagá-la.' },
+  { question: 'Porque é que as datas do contrato são diferentes das datas de entrada?', answer: 'Os contratos seguem períodos fixos (normalmente a partir do dia 1 ou 16 do mês). Podes entrar em qualquer dia e vês sempre as datas exatas do contrato e os valores antes de enviares um pedido.' },
+  { question: 'Posso visitar antes de reservar?', answer: 'As visitas são possíveis mediante pedido. Envia-nos um pedido de reserva ou uma mensagem e faremos o possível por combinar.' },
+  { question: 'Posso sair mais cedo?', answer: 'Sim, depois de passado um terço do contrato, com 60 dias de pré-aviso.' },
+  { question: 'É seguro reservar diretamente com a Porta 85?', answer: 'Sim. A Porta 85 é uma empresa de Lisboa (GLC85 Consulting, Unipessoal Lda). Só pagas depois de confirmarmos a reserva, através do nosso portal de inquilinos, e assinas um contrato de arrendamento.' },
+  { question: 'Preciso de criar conta?', answer: 'Não. Basta enviares um pedido. Depois de confirmada a reserva, recebes acesso ao nosso portal de inquilinos para o contrato e os pagamentos.' },
 ];
