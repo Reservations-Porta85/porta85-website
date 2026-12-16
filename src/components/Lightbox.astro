@@ -1,0 +1,68 @@
+---
+// Full-screen photo viewer. Opens from any element with [data-lb-index="n"].
+import { t, type Lang } from '../lib/i18n';
+interface Props { photos: string[]; title: string; lang: Lang }
+const { photos, title, lang } = Astro.props;
+---
+{photos.length > 0 && (
+  <dialog class="lb" id="lightbox" aria-label={title} data-photos={JSON.stringify(photos)}>
+    <div class="lb-top">
+      <span class="lb-count" aria-live="polite"></span>
+      <button type="button" class="lb-btn lb-close" aria-label={t(lang, 'close')}>×</button>
+    </div>
+    <div class="lb-stage">
+      <button type="button" class="lb-btn lb-prev" aria-label={t(lang, 'photo_prev')}>‹</button>
+      <img class="lb-img" alt="" />
+      <button type="button" class="lb-btn lb-next" aria-label={t(lang, 'photo_next')}>›</button>
+    </div>
+    <div class="lb-thumbs">
+      {photos.map((src, i) => <button type="button" class="lb-thumb" data-i={i} aria-label={`${i + 1}`}><img src={src} alt="" loading="lazy" /></button>)}
+    </div>
+  </dialog>
+)}
+<script>
+  const dlg = document.getElementById('lightbox') as HTMLDialogElement | null;
+  if (dlg) {
+    const photos: string[] = JSON.parse(dlg.dataset.photos || '[]');
+    const img = dlg.querySelector<HTMLImageElement>('.lb-img')!;
+    const count = dlg.querySelector<HTMLElement>('.lb-count')!;
+    const thumbs = [...dlg.querySelectorAll<HTMLButtonElement>('.lb-thumb')];
+    let i = 0;
+    const show = (n: number) => {
+      i = (n + photos.length) % photos.length;
+      img.src = photos[i];
+      count.textContent = `${i + 1} / ${photos.length}`;
+      thumbs.forEach((b, k) => b.classList.toggle('on', k === i));
+      thumbs[i]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      [photos[i + 1], photos[i - 1]].forEach((s) => { if (s) new Image().src = s; }); // preload neighbours
+    };
+    document.querySelectorAll<HTMLElement>('[data-lb-index]').forEach((el) => el.addEventListener('click', () => { dlg.showModal(); show(Number(el.dataset.lbIndex)); }));
+    dlg.querySelector('.lb-prev')!.addEventListener('click', () => show(i - 1));
+    dlg.querySelector('.lb-next')!.addEventListener('click', () => show(i + 1));
+    dlg.querySelector('.lb-close')!.addEventListener('click', () => dlg.close());
+    thumbs.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.i))));
+    dlg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as HTMLElement).classList.contains('lb-stage')) dlg.close(); });
+    let x0: number | null = null;
+    img.addEventListener('touchstart', (e) => (x0 = e.touches[0].clientX), { passive: true });
+    img.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1); x0 = null; });
+  }
+</script>
+<style is:global>
+  .lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(10, 28, 21, .96); color: #fff; }
+  .lb[open] { display: grid; grid-template-rows: auto 1fr auto; }
+  .lb::backdrop { background: rgba(10, 28, 21, .96); }
+  .lb-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
+  .lb-count { font-weight: 600; font-size: .95rem; opacity: .85; }
+  .lb-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; }
+  .lb-img { max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 12px; user-select: none; }
+  .lb-btn { background: rgba(255,255,255,.12); color: #fff; border: 0; width: 46px; height: 46px; border-radius: 50%; font-size: 30px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: background .15s; }
+  .lb-btn:hover { background: rgba(255,255,255,.25); }
+  .lb-prev, .lb-next { position: absolute; top: 50%; transform: translateY(-50%); }
+  .lb-prev { left: 12px; } .lb-next { right: 12px; }
+  .lb-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 12px 18px 18px; justify-content: safe center; }
+  .lb-thumb { flex: none; width: 72px; height: 54px; padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: none; cursor: pointer; opacity: .55; }
+  .lb-thumb.on { border-color: var(--verde); opacity: 1; }
+  .lb-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 700px) { .lb-stage { padding: 0 8px; } .lb-prev, .lb-next { width: 40px; height: 40px; background: rgba(0,0,0,.35); } .lb-thumbs { display: none; } .lb-img { max-height: calc(100dvh - 90px); } }
+</style>

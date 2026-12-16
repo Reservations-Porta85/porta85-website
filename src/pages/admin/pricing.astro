@@ -7,6 +7,8 @@ if (Astro.request.method === 'POST') {
   const a = String(f.get('action'));
   const months = f.getAll('months').map(Number).filter(Boolean);
   if (a === 'add_discount' && months.length) await db().from('discount_rules').insert({ name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')) });
+  if (a === 'update_discount' && months.length) await db().from('discount_rules').update({ name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')) }).eq('id', String(f.get('id')));
+  if (a === 'update_fee' && months.length) await db().from('admin_fee_rules').update({ months, amount: Number(f.get('amount')) }).eq('id', String(f.get('id')));
   if (a === 'toggle_discount') await db().from('discount_rules').update({ active: f.get('active') === '1' }).eq('id', String(f.get('id')));
   if (a === 'delete_discount') await db().from('discount_rules').delete().eq('id', String(f.get('id')));
   if (a === 'add_fee' && months.length) await db().from('admin_fee_rules').insert({ months, amount: Number(f.get('amount')) });
@@ -20,7 +22,9 @@ const stayName: Record<string, string> = { any: 'Todas as estadias', academic_ye
 cfg.tiers.forEach((x) => (stayName[x.slug] = `Escalão: ${x.name_pt}`));
 cfg.offers.forEach((x) => (stayName[x.slug] = `Oferta: ${x.name_pt}`));
 const choices = [['any', 'Todas as estadias'], ...cfg.tiers.map((x) => [x.slug, `Escalão: ${x.name_pt}`]), ...cfg.offers.map((x) => [x.slug, `Oferta: ${x.name_pt}`])];
-const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="checkbox" style="display:inline-flex;margin-right:8px"><input type="checkbox" name="${name}" value="${i + 1}"> ${m}</label>`).join('');
+const monthsPicker = (checked: number[] = []) => MONTHS.map((m, i) => `<label class="check" style="margin-right:12px"><input type="checkbox" name="months" value="${i + 1}"${checked.includes(i + 1) ? ' checked' : ''}> <span>${m}</span></label>`).join('');
+const editD = (discounts ?? []).find((d: any) => d.id === Astro.url.searchParams.get('edit'));
+const editF = (fees ?? []).find((r: any) => r.id === Astro.url.searchParams.get('fee'));
 ---
 <Admin title="Regras de preço">
   <p class="muted">Por defeito, o site mostra sempre o preço do Vivin. Estas regras aplicam-se por cima, e o pedido fica registado com os valores finais.</p>
@@ -30,37 +34,44 @@ const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="ch
       <table class="tbl" style="margin-bottom:16px">
         <tr><th>Nome</th><th>Aplica-se a</th><th>Meses</th><th>%</th><th></th></tr>
         {(discounts ?? []).map((d: any) => (
-          <tr><td>{d.name}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
+          <tr style={editD?.id === d.id ? 'background:var(--menta)' : d.active ? '' : 'opacity:.55'}><td>{d.name}{!d.active && <span class="small muted"> (desativado)</span>}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
             <td style="display:flex;gap:6px">
+              <a class="btn btn-primary" style="padding:.2em .8em;font-size:.8rem" href={`?edit=${d.id}#discount-form`}>Editar</a>
               <form method="post"><input type="hidden" name="action" value="toggle_discount" /><input type="hidden" name="id" value={d.id} /><input type="hidden" name="active" value={d.active ? '0' : '1'} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{d.active ? 'Desativar' : 'Ativar'}</button></form>
-              <form method="post"><input type="hidden" name="action" value="delete_discount" /><input type="hidden" name="id" value={d.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form>
+              <form method="post" onsubmit="return confirm('Apagar este desconto?')"><input type="hidden" name="action" value="delete_discount" /><input type="hidden" name="id" value={d.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form>
             </td></tr>
         ))}
         {!discounts?.length && <tr><td colspan="5" class="muted">Sem descontos.</td></tr>}
       </table>
-      <form method="post">
-        <input type="hidden" name="action" value="add_discount" />
+      <form method="post" id="discount-form" class={editD ? 'edit-box' : ''}>
+        {editD && <p style="margin:0 0 8px"><strong>A editar: {editD.name}</strong></p>}
+        <input type="hidden" name="action" value={editD ? 'update_discount' : 'add_discount'} />
+        {editD && <input type="hidden" name="id" value={editD.id} />}
         <div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px">
-          <div><label>Nome</label><input name="name" placeholder="Ano letivo – verão a 50%" required /></div>
-          <div><label>Aplica-se a</label><select name="stay_type">{choices.map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
-          <div><label>Desconto %</label><input name="percent" type="number" min="1" max="100" required /></div>
+          <div><label>Nome</label><input name="name" value={editD?.name ?? ''} placeholder="Ano letivo – verão" required /></div>
+          <div><label>Aplica-se a</label><select name="stay_type">{choices.map(([v, l]) => <option value={v} selected={editD?.stay_type === v}>{l}</option>)}</select></div>
+          <div><label>Desconto %</label><input name="percent" type="number" min="1" max="100" value={editD?.percent ?? ''} required /></div>
         </div>
-        <p style="margin:10px 0" set:html={monthsPicker()} />
-        <button class="btn btn-primary">Adicionar desconto</button>
+        <p style="margin:10px 0" set:html={monthsPicker(editD?.months ?? [])} />
+        <button class="btn btn-primary">{editD ? 'Guardar alterações' : 'Adicionar desconto'}</button>
+        {editD && <a class="btn btn-outline" style="margin-left:8px" href="/admin/pricing">Cancelar</a>}
       </form>
     </div>
     <div class="panel">
       <h3>Taxa administrativa por mês de entrada</h3>
       <p class="small muted">Nos meses sem regra aplica-se €150.</p>
       <table class="tbl" style="margin-bottom:16px">{(fees ?? []).map((r: any) => (
-        <tr><td>{r.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>€{r.amount}</td><td><form method="post"><input type="hidden" name="action" value="delete_fee" /><input type="hidden" name="id" value={r.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form></td></tr>
+        <tr style={editF?.id === r.id ? 'background:var(--menta)' : ''}><td>{r.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>€{r.amount}</td><td style="display:flex;gap:6px"><a class="btn btn-primary" style="padding:.2em .8em;font-size:.8rem" href={`?fee=${r.id}#fee-form`}>Editar</a><form method="post" onsubmit="return confirm('Apagar esta regra?')"><input type="hidden" name="action" value="delete_fee" /><input type="hidden" name="id" value={r.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form></td></tr>
       ))}</table>
-      <form method="post">
-        <input type="hidden" name="action" value="add_fee" />
-        <div style="max-width:160px"><label>Valor €</label><input name="amount" type="number" min="0" required /></div>
-        <p style="margin:10px 0" set:html={monthsPicker()} />
-        <button class="btn btn-primary">Adicionar regra</button>
+      <form method="post" id="fee-form" class={editF ? 'edit-box' : ''}>
+        <input type="hidden" name="action" value={editF ? 'update_fee' : 'add_fee'} />
+        {editF && <input type="hidden" name="id" value={editF.id} />}
+        <div style="max-width:160px"><label>Valor €</label><input name="amount" type="number" min="0" value={editF?.amount ?? ''} required /></div>
+        <p style="margin:10px 0" set:html={monthsPicker(editF?.months ?? [])} />
+        <button class="btn btn-primary">{editF ? 'Guardar alterações' : 'Adicionar regra'}</button>
+        {editF && <a class="btn btn-outline" style="margin-left:8px" href="/admin/pricing">Cancelar</a>}
       </form>
     </div>
   </div>
 </Admin>
+<style>.edit-box { background: var(--menta); border: 1.5px solid var(--verde); border-radius: 14px; padding: 16px; }</style>

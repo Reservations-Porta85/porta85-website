@@ -4,6 +4,7 @@ import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
 import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
 import MapView from '../components/MapView.astro';
+import Lightbox from '../components/Lightbox.astro';
 import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
@@ -83,8 +84,9 @@ const here = lp(lang, `/rooms/${u.slug}`);
     <nav class="crumbs small"><a href={lp(lang, '/rooms')}>{t(lang, 'crumbs_find')}</a> / <a href={lp(lang, `/homes/${u.property?.building_slug}`)}>{u.property?.building_name}</a></nav>
     <div class="gallery">
       {photos.length
-        ? photos.slice(0, 5).map((src, i) => <img src={src} alt={`${title} · ${i + 1}`} loading={i ? 'lazy' : 'eager'} class={i === 0 ? 'main' : ''} />)
+        ? photos.slice(0, 5).map((src, i) => <button type="button" class={`g-item ${i === 0 ? 'main' : ''}`} data-lb-index={i} aria-label={`${t(lang, 'photo_open')} ${i + 1}`}><img src={src} alt={`${title} · ${i + 1}`} loading={i ? 'lazy' : 'eager'} /></button>)
         : <div class="placeholder-photo main"><img src="/brand/logo-mono-forest.svg" alt="" /></div>}
+      {photos.length > 1 && <button type="button" class="g-all" data-lb-index="0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>{t(lang, 'photos_all', { n: photos.length })}</button>}
     </div>
 
     <div class="layout">
@@ -215,6 +217,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
       <button type="button" class="btn btn-primary" id="share-copy" data-done={t(lang, 'copied')} data-label={t(lang, 'copy_link')}>{t(lang, 'copy_link')}</button>
     </div>
   </dialog>
+  <Lightbox photos={photos} title={title} lang={lang} />
 </Base>
 <script>
   document.getElementById('dates-form')?.addEventListener('dr:change', (e) => (e.currentTarget as HTMLFormElement).requestSubmit());
@@ -234,9 +237,12 @@ const here = lp(lang, `/rooms/${u.slug}`);
   .unit { padding-top: 20px; }
   .crumbs { color: var(--cinza); margin-bottom: 12px; }
   .crumbs a { text-decoration: none; }
-  .gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 200px 200px; gap: 8px; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 28px; }
-  .gallery img { width: 100%; height: 100%; object-fit: cover; }
+  .gallery { position: relative; display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 200px 200px; gap: 8px; border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 28px; }
+  .gallery img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s, filter .2s; }
   .gallery .main { grid-row: 1 / 3; }
+  .g-item { padding: 0; border: 0; background: none; cursor: zoom-in; overflow: hidden; min-height: 0; }
+  .g-item:hover img { transform: scale(1.03); filter: brightness(.92); }
+  .g-all { position: absolute; right: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--floresta); border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: 700; font-size: .875rem; box-shadow: 0 6px 16px rgba(18,58,43,.2); cursor: pointer; }
   .gallery .placeholder-photo.main { grid-column: 1 / -1; }
   .gallery .placeholder-photo img { width: 140px; height: auto; object-fit: contain; }
   .layout { display: grid; grid-template-columns: 1fr 420px; gap: 40px; align-items: start; }
@@ -286,7 +292,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
     .layout { grid-template-columns: 1fr; }
     .book { position: static; }
     .gallery { grid-template-columns: 1fr; grid-template-rows: 260px; }
-    .gallery img:not(.main) { display: none; }
+    .gallery .g-item:not(.main) { display: none; }
     .months { grid-template-columns: repeat(4, 1fr); }
     .feats { grid-template-columns: 1fr; }
     .bookbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; background: #fff; border-top: 1px solid var(--linhas); padding: 12px 20px; justify-content: space-between; align-items: center; }
