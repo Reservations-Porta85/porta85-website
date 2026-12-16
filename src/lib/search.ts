@@ -6,6 +6,7 @@ export interface SearchQuery {
   checkIn?: string;
   checkOut?: string;
   maxBudget?: number;
+  minBudget?: number;
   kind?: string; // room | studio
   bathroom?: boolean;
 }
@@ -35,6 +36,9 @@ export function fromPrice(u: Unit, today = todayISO()): number {
   return Math.round(sum / 5);
 }
 
+const outOfBudget = (q: SearchQuery, price: number) =>
+  (q.maxBudget != null && price > q.maxBudget) || (q.minBudget != null && price < q.minBudget);
+
 export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: Result[] } {
   const today = todayISO();
   const filtered = units.filter((u) => {
@@ -51,13 +55,13 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
       const c = contractDates(q.checkIn, q.checkOut, u.cycle);
       if (isFree(u.blocks ?? [], c.start, c.end) && (!u.available_from || u.available_from <= q.checkIn)) {
         const plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn: q.checkIn, checkOut: q.checkOut, today });
-        if (q.maxBudget && plan.averageMonthly > q.maxBudget) continue;
+        if (outOfBudget(q, plan.averageMonthly)) continue;
         exact.push({ unit: u, moveIn: q.checkIn, near: false, price: plan.averageMonthly, priceIsFrom: false });
       } else {
         const mi = nextMoveIn(u, q.checkIn);
         if (mi && mi <= addDays(q.checkIn, 31)) {
           const price = fromPrice(u, today);
-          if (q.maxBudget && price > q.maxBudget) continue;
+          if (outOfBudget(q, price)) continue;
           near.push({ unit: u, moveIn: mi, near: true, price, priceIsFrom: true });
         }
       }
@@ -65,7 +69,7 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
       const mi = nextMoveIn(u, today);
       if (!mi) continue;
       const price = fromPrice(u, today);
-      if (q.maxBudget && price > q.maxBudget) continue;
+      if (outOfBudget(q, price)) continue;
       exact.push({ unit: u, moveIn: mi, near: false, price, priceIsFrom: true });
     }
   }

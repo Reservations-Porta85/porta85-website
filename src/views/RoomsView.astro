@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
+import PriceRange from '../components/PriceRange.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
 import { nextOffer } from '../lib/pricing';
@@ -12,12 +13,15 @@ const { lang } = Astro.props;
 const sp = Astro.url.searchParams;
 const cfg = await stayConfig();
 const today = todayISO();
-const offer = cfg.offers.find((o) => o.active && o.slug === sp.get('offer'));
-const od = offer ? nextOffer(offer, today) : null;
+const asked = cfg.offers.find((o) => o.active && o.slug === sp.get('offer'));
+const od = asked ? nextOffer(asked, today) : null;
+// the offer stays selected only while the dates are the offer's dates
+const offer = asked && (!sp.get('in') || (sp.get('in') === od!.start && sp.get('out') === od!.end)) ? asked : undefined;
 const q = {
-  checkIn: od?.start ?? (sp.get('in') || undefined),
-  checkOut: od?.end ?? (sp.get('out') || undefined),
+  checkIn: sp.get('in') || od?.start || undefined,
+  checkOut: sp.get('out') || od?.end || undefined,
   maxBudget: sp.get('max') ? Number(sp.get('max')) : undefined,
+  minBudget: sp.get('min') ? Number(sp.get('min')) : undefined,
   kind: sp.get('kind') || undefined,
   bathroom: sp.get('bath') === '1',
 };
@@ -35,12 +39,8 @@ const loc = locale(lang);
       <h1>{t(lang, 'find_h1')}</h1>
       <form class="filters" method="get" id="filters">
         <DateRange lang={lang} valueIn={q.checkIn ?? ''} valueOut={q.checkOut ?? ''} />
-        <div><label for="max" class="sr-only">{t(lang, 'max_month')}</label>
-          <select id="max" name="max" aria-label={t(lang, 'max_month')}>
-            <option value="">{t(lang, 'any_budget')}</option>
-            {[500, 600, 700, 800, 1000, 1200].map((v) => <option value={v} selected={q.maxBudget === v}>{t(lang, 'up_to', { v })}</option>)}
-          </select>
-        </div>
+        {offer && <input type="hidden" name="offer" value={offer.slug} />}
+        <PriceRange lang={lang} min={q.minBudget} max={q.maxBudget} />
         <div><label for="kind" class="sr-only">{t(lang, 'type')}</label>
           <select id="kind" name="kind" aria-label={t(lang, 'type')}>
             <option value="">{t(lang, 'all_types')}</option>
@@ -82,12 +82,13 @@ const loc = locale(lang);
 </script>
 <style>
   .search-head { background: #fff; border-bottom: 1px solid var(--linhas); padding: 32px 0 24px; }
-  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto auto; gap: 10px; align-items: stretch; }
+  .filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: stretch; }
   .filters select { height: 100%; }
   .bath { margin: 0; white-space: nowrap; align-self: center; }
+  .bath input { flex: none; width: 18px; height: 18px; }
   .results { padding-top: 28px; }
   .offer-blurb { font-weight: 600; margin: 0 0 4px; }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
-  @media (max-width: 960px) { .filters { grid-template-columns: 1fr 1fr; } .filters .dr { grid-column: 1 / -1; } .filters .btn { grid-column: 1 / -1; } }
+  @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters :global(.pr), .filters .btn { grid-column: 1 / -1; } }
 </style>

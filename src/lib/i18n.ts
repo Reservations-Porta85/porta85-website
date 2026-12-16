@@ -43,7 +43,7 @@ const en = {
   year_h2: 'Studying here for the whole year?', year_p: 'Find a room from September to August and keep it during the summer.', year_btn: 'See rooms for the academic year',
   // search
   rooms_title: 'Find a room in Lisbon', rooms_desc: 'Search furnished rooms and studios in Lisbon by dates and budget. See the full price for your stay before you ask.',
-  find_h1: 'Find a room', max_month: 'Max. per month', any_budget: 'Any budget', up_to: 'Up to €{v}', private_bath: 'Private bathroom', search: 'Search',
+  find_h1: 'Find a room', max_month: 'Max. per month', budget: 'Price per month', budget_from: 'From', budget_to: 'To', budget_any: 'Any price', any_budget: 'Any budget', up_to: 'Up to €{v}', private_bath: 'Private bathroom', search: 'Search',
   date_err: 'Your move-out date needs to be after your move-in date.',
   res_dates: '{n} options available from {a} to {b}. Prices are the average per month for your dates.',
   res_all: '{n} rooms and studios, sorted by availability. Add your dates to see the exact price for your stay.',
@@ -139,7 +139,7 @@ const pt: Dict = {
   s4_t: 'Assina e muda-te', s4_p: 'Assinas online, pagas em segurança no nosso portal de inquilinos e recebes as chaves.',
   year_h2: 'Vais estudar cá o ano inteiro?', year_p: 'Encontra um quarto de setembro a agosto e mantém-no durante o verão.', year_btn: 'Ver quartos para o ano letivo',
   rooms_title: 'Encontrar quarto em Lisboa', rooms_desc: 'Pesquisa quartos e estúdios mobilados em Lisboa por datas e orçamento. Vê o preço total da estadia antes de perguntares.',
-  find_h1: 'Encontrar quarto', max_month: 'Máx. por mês', any_budget: 'Qualquer orçamento', up_to: 'Até €{v}', private_bath: 'Casa de banho privada', search: 'Pesquisar',
+  find_h1: 'Encontrar quarto', max_month: 'Máx. por mês', budget: 'Preço por mês', budget_from: 'De', budget_to: 'Até', budget_any: 'Qualquer preço', any_budget: 'Qualquer orçamento', up_to: 'Até €{v}', private_bath: 'Casa de banho privada', search: 'Pesquisar',
   date_err: 'A data de saída tem de ser depois da data de entrada.',
   res_dates: '{n} opções disponíveis de {a} a {b}. Os preços são a média mensal para as tuas datas.',
   res_all: '{n} quartos e estúdios, ordenados por disponibilidade. Indica as datas para veres o preço exato da tua estadia.',

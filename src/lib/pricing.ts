@@ -22,8 +22,8 @@ export const DEFAULT_TIERS: StayTier[] = [
 
 export const DEFAULT_OFFERS: StayOffer[] = [
   { slug: 'ano-letivo', name_en: 'Academic year', name_pt: 'Ano letivo', start: '09-01', end: '08-31', active: true,
-    blurb_en: 'September to August, in line with the university calendar. July and August at half price.',
-    blurb_pt: 'De setembro a agosto, ao ritmo das universidades portuguesas. Julho e agosto a metade do preço.' },
+    blurb_en: 'September to August, in line with the university calendar. July and August at a discount.',
+    blurb_pt: 'De setembro a agosto, ao ritmo das universidades portuguesas. Julho e agosto com desconto.' },
   { slug: 'semestre-1', name_en: '1st semester', name_pt: '1.º semestre', start: '09-01', end: '01-31', active: true,
     blurb_en: 'September to January, for one semester in Lisbon.',
     blurb_pt: 'De setembro a janeiro, só para o 1.º semestre.' },

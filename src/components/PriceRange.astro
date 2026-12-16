@@ -1,0 +1,84 @@
+---
+import { t, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; min?: number; max?: number; floor?: number; ceil?: number; step?: number }
+const { lang, floor = 0, ceil = 1200, step = 10 } = Astro.props;
+const min = Math.max(floor, Math.min(Astro.props.min ?? floor, ceil));
+const max = Math.min(ceil, Math.max(Astro.props.max ?? ceil, min));
+---
+<div class="pr" data-floor={floor} data-ceil={ceil}>
+  <div class="pr-head">
+    <span class="pr-label">{t(lang, 'budget')}</span>
+    <span class="pr-summary" aria-live="polite"></span>
+  </div>
+  <div class="pr-track">
+    <div class="pr-fill"></div>
+    <input type="range" class="pr-lo" min={floor} max={ceil} step={step} value={min} aria-label={t(lang, 'budget_from')} />
+    <input type="range" class="pr-hi" min={floor} max={ceil} step={step} value={max} aria-label={t(lang, 'budget_to')} />
+  </div>
+  <div class="pr-inputs">
+    <label>{t(lang, 'budget_from')} <span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nlo" min={floor} max={ceil} step={step} value={min} /></span></label>
+    <span class="pr-dash">–</span>
+    <label>{t(lang, 'budget_to')} <span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nhi" min={floor} max={ceil} step={step} value={max} /></span></label>
+  </div>
+  <input type="hidden" name="min" class="pr-min" />
+  <input type="hidden" name="max" class="pr-max" />
+</div>
+<script define:vars={{ anyText: t(lang, 'budget_any') }}>
+  document.querySelectorAll('.pr').forEach((root) => {
+    if (root.dataset.ready) return; root.dataset.ready = '1';
+    const floor = Number(root.dataset.floor), ceil = Number(root.dataset.ceil);
+    const lo = root.querySelector('.pr-lo'), hi = root.querySelector('.pr-hi');
+    const nlo = root.querySelector('.pr-nlo'), nhi = root.querySelector('.pr-nhi');
+    const hmin = root.querySelector('.pr-min'), hmax = root.querySelector('.pr-max');
+    const fill = root.querySelector('.pr-fill'), sum = root.querySelector('.pr-summary');
+    const clamp = (v) => Math.min(ceil, Math.max(floor, Number.isFinite(v) ? v : floor));
+    function paint(a, b) {
+      lo.value = a; hi.value = b; nlo.value = a; nhi.value = b;
+      const pa = ((a - floor) / (ceil - floor)) * 100, pb = ((b - floor) / (ceil - floor)) * 100;
+      fill.style.left = pa + '%'; fill.style.width = (pb - pa) + '%';
+      // defaults are not sent: 0 = no minimum, the top of the scale = no maximum
+      hmin.value = a > floor ? a : ''; hmin.disabled = a <= floor;
+      hmax.value = b < ceil ? b : ''; hmax.disabled = b >= ceil;
+      sum.textContent = a <= floor && b >= ceil ? anyText : `€${a} – €${b}${b >= ceil ? '+' : ''}`;
+    }
+    function fromSliders(which) {
+      let a = Number(lo.value), b = Number(hi.value);
+      if (a > b) { if (which === 'lo') a = b; else b = a; }
+      paint(a, b);
+    }
+    function fromInputs(which) {
+      let a = clamp(Number(nlo.value)), b = clamp(Number(nhi.value || ceil));
+      if (a > b) { if (which === 'lo') b = a; else a = b; }
+      paint(a, b);
+    }
+    lo.addEventListener('input', () => fromSliders('lo'));
+    hi.addEventListener('input', () => fromSliders('hi'));
+    nlo.addEventListener('change', () => fromInputs('lo'));
+    nhi.addEventListener('change', () => fromInputs('hi'));
+    // keep the lower handle reachable when both meet at the top
+    lo.addEventListener('pointerdown', () => { lo.style.zIndex = '4'; hi.style.zIndex = '3'; });
+    hi.addEventListener('pointerdown', () => { hi.style.zIndex = '4'; lo.style.zIndex = '3'; });
+    paint(Number(lo.value), Number(hi.value));
+  });
+</script>
+<style is:global>
+  .pr { background: #fff; border: 1px solid var(--linhas); border-radius: 12px; padding: 8px 14px 10px; display: grid; gap: 6px; min-width: 0; }
+  .pr-head { display: flex; justify-content: space-between; gap: 10px; font-size: .78rem; }
+  .pr-label { font-weight: 600; color: var(--cinza); }
+  .pr-summary { font-weight: 700; color: var(--floresta); }
+  .pr-track { position: relative; height: 22px; }
+  .pr-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--linhas); border-radius: 4px; }
+  .pr-fill { position: absolute; top: 50%; height: 4px; margin-top: -2px; background: var(--verde); border-radius: 4px; }
+  .pr-track input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: none; border: 0; pointer-events: none; -webkit-appearance: none; appearance: none; height: 22px; z-index: 3; }
+  .pr-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .pr-track input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; }
+  .pr-track input[type=range]::-webkit-slider-runnable-track { background: none; }
+  .pr-track input[type=range]::-moz-range-track { background: none; }
+  .pr-track input[type=range]:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--menta-media); }
+  .pr-inputs { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; font-size: .8rem; color: var(--cinza); }
+  .pr-inputs label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; }
+  .pr-eur { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--linhas); border-radius: 8px; padding: 0 6px; background: #fff; }
+  .pr-eur input { width: 52px; border: 0; padding: 4px 0; font: inherit; color: var(--floresta); background: none; }
+  .pr-eur input:focus { outline: none; }
+  .pr-eur:focus-within { border-color: var(--verde); }
+</style>
