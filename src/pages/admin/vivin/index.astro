@@ -1,0 +1,116 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { db } from '../../../lib/data';
+import { areas, restore, undoRestore, lastBackup, differences, syncNow } from '../../../lib/vivinsync';
+import { ENV } from '../../../lib/env';
+
+let msg = '', err = false;
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const a = String(f.get('action'));
+  if (a === 'sync') {
+    const r = await syncNow();
+    if (r.ok) msg = 'Sincronização pedida. Demora 1 a 2 minutos; atualiza esta página depois.';
+    else { err = true; msg = r.error === 'not_configured' ? 'Falta a chave do GitHub (GITHUB_DISPATCH_TOKEN) no Cloudflare. Vê as instruções em baixo.' : `O GitHub recusou o pedido: ${r.error}`; }
+  } else if (a === 'restore') {
+    const r = await restore(String(f.get('area')));
+    if (r.error) { err = true; msg = `Erro: ${r.error}`; } else msg = r.count ? `Reposto o Vivin em ${r.count} ${r.count === 1 ? 'registo' : 'registos'}. Podes desfazer em baixo.` : 'Nada para repor.';
+  } else if (a === 'undo') {
+    const r = await undoRestore();
+    if (r.error) { err = true; msg = `Erro: ${r.error}`; } else msg = `Desfeito: voltaram os valores do site em ${r.count} registos.`;
+  }
+}
+const [list, backup, diffs, { data: logs }] = await Promise.all([
+  areas(), lastBackup(), differences(),
+  db().from('sync_log').select('started_at,finished_at,ok,units,properties,error').order('id', { ascending: false }).limit(6),
+]);
+const lastOk = (logs ?? []).find((l: any) => l.ok);
+const when = (s?: string | null) => (s ? new Date(s).toLocaleString('pt-PT', { timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+const tokenSet = Boolean(ENV.GITHUB_DISPATCH_TOKEN);
+const groups = ['Quartos', 'Casas'] as const;
+---
+<Admin title="Vivin · Sync">
+  {msg && <p class={err ? 'alert alert-err' : 'alert alert-ok'}>{msg}</p>}
+
+  <div class="panel">
+    <h3 style="margin-top:0">Sincronização</h3>
+    <p>Última sincronização com sucesso: <strong>{when(lastOk?.finished_at)}</strong>{lastOk && <> · {lastOk.properties} casas, {lastOk.units} units</>}. Corre sozinha a cada 30 minutos.</p>
+    <form method="post" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <input type="hidden" name="action" value="sync" />
+      <button class="btn btn-primary" disabled={!tokenSet}>Sincronizar agora</button>
+      {!tokenSet && <span class="small muted">Para ativar este botão falta um passo (ver no fim da página).</span>}
+    </form>
+    <details style="margin-top:12px"><summary class="small">Últimas execuções</summary>
+      <table class="tbl" style="margin-top:8px"><tr><th>Início</th><th>Resultado</th><th>Casas</th><th>Units</th></tr>
+        {(logs ?? []).map((l: any) => <tr><td>{when(l.started_at)}</td><td>{l.ok ? <span class="st st-booked">OK</span> : l.finished_at ? <span class="st st-lost" title={l.error ?? ''}>Erro</span> : <span class="st">A correr</span>}</td><td>{l.properties ?? '—'}</td><td>{l.units ?? '—'}</td></tr>)}
+      </table>
+    </details>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:0">Vem sempre do Vivin</h3>
+    <p class="small muted" style="margin:0">Preços por mês, disponibilidade e calendário, caução, taxa administrativa, ciclo do contrato, estadia mínima e data em que fica livre. O site nunca os altera (só aplica as tuas regras de desconto por cima). Se algo estiver errado aqui, corrige no Vivin e carrega em "Sincronizar agora".</p>
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:0">O que o site muda por cima do Vivin</h3>
+    <p class="small muted">Cada linha mostra quantos registos têm um valor próprio do site. "Repor Vivin" apaga esses valores e o site volta a mostrar o que vem do Vivin. Unit a unit, faz-se em Portefólio → Editar.</p>
+    {groups.map((g) => (
+      <>
+        <h4 style="margin:18px 0 6px">{g}</h4>
+        <table class="tbl">
+          <tr><th>Informação</th><th>Com valor do site</th><th></th></tr>
+          {list.filter((a) => a.group === g).map((a) => (
+            <tr>
+              <td><strong>{a.label}</strong><div class="small muted">{a.note}</div></td>
+              <td>{a.count}</td>
+              <td style="text-align:right">
+                {a.count > 0 && (
+                  <form method="post" onsubmit={`return confirm('${a.vivin ? 'Repor o Vivin' : 'Apagar o valor do site'} em "${a.label}" (${a.count})? Podes desfazer logo a seguir.')`}>
+                    <input type="hidden" name="action" value="restore" /><input type="hidden" name="area" value={a.key} />
+                    <button class="btn btn-outline" style="padding:.3em .9em;font-size:.85rem">{a.vivin ? 'Repor Vivin' : 'Limpar'}</button>
+                  </form>
+                )}
+              </td>
+            </tr>
+          ))}
+        </table>
+      </>
+    ))}
+    {backup && (
+      <form method="post" class="edit-undo">
+        <input type="hidden" name="action" value="undo" />
+        <span>Última reposição: <strong>{backup.label}</strong> ({Object.keys(backup.values).length}) em {when(backup.at)}.</span>
+        <button class="btn btn-outline" style="padding:.3em .9em;font-size:.85rem">Desfazer</button>
+      </form>
+    )}
+  </div>
+
+  <div class="panel">
+    <h3 style="margin-top:0">Diferenças entre o site e o Vivin</h3>
+    <p>{diffs.length ? <><strong>{diffs.length}</strong> diferenças para corrigir no Vivin.</> : 'O site e o Vivin estão iguais.'}</p>
+    {diffs.length > 0 && <p><a class="btn btn-primary" href="/admin/vivin/diferencas.xlsx">Descarregar Excel das diferenças</a></p>}
+    {diffs.length > 0 && (
+      <table class="tbl">
+        <tr><th>Código</th><th>Campo</th><th>No site</th><th>No Vivin</th></tr>
+        {diffs.slice(0, 40).map((r) => <tr><td>{r.code}</td><td>{r.field}</td><td class="small">{r.site.slice(0, 140)}</td><td class="small muted">{r.vivin.slice(0, 140)}</td></tr>)}
+      </table>
+    )}
+    {diffs.length > 40 && <p class="small muted">A mostrar 40 de {diffs.length}. O Excel tem todas.</p>}
+  </div>
+
+  {!tokenSet && (
+    <div class="panel">
+      <h3 style="margin-top:0">Ativar "Sincronizar agora" (uma vez, 3 minutos)</h3>
+      <ol class="small">
+        <li>No GitHub: foto de perfil → Settings → Developer settings → Personal access tokens → <strong>Fine-grained tokens</strong> → Generate new token.</li>
+        <li>Nome: <code>porta85-sync</code>. Repository access: <strong>Only select repositories</strong> → porta85-website. Permissions → Repository → <strong>Actions: Read and write</strong>. Gerar e copiar.</li>
+        <li>No Cloudflare: Workers → porta85-website → Settings → Variables and Secrets → Add → tipo <strong>Secret</strong>, nome <code>GITHUB_DISPATCH_TOKEN</code>, valor = a chave. Deploy.</li>
+      </ol>
+    </div>
+  )}
+</Admin>
+<style>
+  .panel { margin-bottom: 18px; }
+  .edit-undo { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 16px; background: var(--menta); border-radius: 12px; padding: 10px 14px; }
+</style>

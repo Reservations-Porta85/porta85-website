@@ -22,4 +22,5 @@ export const ENV = {
   get RESEND_API_KEY() { return pick('RESEND_API_KEY'); },
   get MAIL_FROM() { return pick('MAIL_FROM'); },
   get SITE_URL() { return pick('SITE_URL'); },
+  get GITHUB_DISPATCH_TOKEN() { return pick('GITHUB_DISPATCH_TOKEN'); },
 };
