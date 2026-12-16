@@ -1,7 +1,8 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db } from '../../../lib/data';
+import { db, stayConfig, acceptedOffers } from '../../../lib/data';
 const id = Astro.params.id!;
+const cfg = await stayConfig();
 let msg = '';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
@@ -21,9 +22,10 @@ if (Astro.request.method === 'POST') {
     photos, updated_at: new Date().toISOString(),
   }).eq('id', id);
   let err = error?.message;
-  const stays = f.getAll('stay_all').map(String);
+  const chosen = f.getAll('stay_all').map(String);
+  const stays = chosen.length === cfg.offers.length ? ['semester', 'academic_year', 'flex'] : chosen.length ? chosen : ['none'];
   if (!err && f.get('apply_stays') === '1') {
-    const r = await db().from('units').update({ stay_types: stays.length ? stays : ['flex'] }).eq('property_id', id);
+    const r = await db().from('units').update({ stay_types: stays }).eq('property_id', id);
     err = r.error?.message;
   }
   msg = err ? `Erro ao gravar: ${err}` : 'Alterações gravadas.';
@@ -33,7 +35,7 @@ if (!p) return Astro.redirect('/admin/portfolio');
 const { data: units } = await db().from('units').select('id,code,title_en,vivin_title,published,stay_types').eq('property_id', id).order('code');
 const own: string[] = p.photos ?? [];
 const viv: string[] = p.vivin_photos ?? [];
-const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
+const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); return !a ? 'Todas' : a.length ? a.map((s) => cfg.offers.find((o) => o.slug === s)?.name_pt ?? s).join(', ') : 'Nenhuma'; };
 ---
 <Admin title={`Casa ${p.code ?? p.name}`}>
   <p><a href="/admin/portfolio">← Portefólio</a></p>
@@ -47,12 +49,10 @@ const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'A
       <label>Descrição da casa (PT)<textarea name="description_pt" rows="6">{p.description_pt ?? ''}</textarea></label>
     </div>
 
-    <h2 class="h3" style="margin-top:24px">Tipos de estadia para todas as units desta casa</h2>
+    <h2 class="h3" style="margin-top:24px">Ofertas aceites por todas as units desta casa</h2>
     <label class="check"><input type="checkbox" name="apply_stays" value="1" /> <span>Aplicar a todas as {units?.length ?? 0} units</span></label>
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px">
-      <label class="check"><input type="checkbox" name="stay_all" value="semester" checked /> <span>Semestre</span></label>
-      <label class="check"><input type="checkbox" name="stay_all" value="academic_year" /> <span>Ano letivo</span></label>
-      <label class="check"><input type="checkbox" name="stay_all" value="flex" checked /> <span>Flex</span></label>
+      {cfg.offers.map((o) => <label class="check"><input type="checkbox" name="stay_all" value={o.slug} checked /> <span>{o.name_pt}</span></label>)}
     </div>
 
     <h2 class="h3" style="margin-top:24px">Fotos das zonas comuns</h2>
@@ -73,11 +73,11 @@ const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'A
 
   <h2 class="h3" style="margin-top:28px">Units desta casa</h2>
   <table class="tbl">
-    <thead><tr><th>Unit</th><th>Estadias</th><th>Site</th><th></th></tr></thead>
+    <thead><tr><th>Unit</th><th>Ofertas</th><th>Site</th><th></th></tr></thead>
     <tbody>{(units ?? []).map((u: any) => (
       <tr>
         <td><strong>{u.code}</strong><div class="small muted">{u.title_en ?? u.vivin_title}</div></td>
-        <td class="small">{(u.stay_types ?? []).map((s: string) => stayPt[s] ?? s).join(', ')}</td>
+        <td class="small">{offersLabel(u.stay_types)}</td>
         <td><span class={`st ${u.published ? 'st-booked' : 'st-lost'}`}>{u.published ? 'Publicada' : 'Escondida'}</span></td>
         <td><a class="btn btn-primary" style="padding:.25em .8em;font-size:.85rem" href={`/admin/units/${u.id}`}>Editar</a></td>
       </tr>

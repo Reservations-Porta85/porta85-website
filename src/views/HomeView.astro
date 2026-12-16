@@ -2,12 +2,14 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
-import { listUnits } from '../lib/data';
+import OfferCards from '../components/OfferCards.astro';
+import { listUnits, stayConfig, todayISO } from '../lib/data';
 import { search } from '../lib/search';
 import { t, lp, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const units = await listUnits();
+const cfg = await stayConfig();
 const { exact } = search(units, {});
 const featured = exact.slice(0, 6);
 const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ? n.getUTCFullYear() + 1 : n.getUTCFullYear(); return { in: `${y}-09-01`, out: `${y + 1}-08-31` }; })();
@@ -27,6 +29,15 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
         <p class="small muted">{t(lang, 'home_count', { n: units.length })}</p>
       </div>
       <div class="hero-art" aria-hidden="true"><img src="/brand/logo-light-bg.svg" alt="" /></div>
+    </div>
+  </section>
+
+  <section class="section menta">
+    <div class="wrap">
+      <p class="eyebrow">{t(lang, 'offers_eyebrow')}</p>
+      <h2>{t(lang, 'offers_h')}</h2>
+      <p class="muted" style="max-width:640px">{t(lang, 'offers_p')}</p>
+      <OfferCards lang={lang} offers={cfg.offers} today={todayISO()} />
     </div>
   </section>
 

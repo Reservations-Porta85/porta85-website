@@ -133,7 +133,7 @@ if (Astro.request.method === 'POST') {
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>2. Quartos e estúdios (units.csv)</h3>
-      <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>stay_types</code> (semester|academic_year|flex), <code>featured</code>.</p>
+      <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>featured</code>.</p>
       <input type="hidden" name="action" value="units" />
       <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>

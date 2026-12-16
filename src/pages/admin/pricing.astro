@@ -1,6 +1,6 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { db } from '../../lib/data';
+import { db, stayConfig } from '../../lib/data';
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
@@ -15,7 +15,11 @@ if (Astro.request.method === 'POST') {
 }
 const { data: discounts } = await db().from('discount_rules').select('*').order('created_at');
 const { data: fees } = await db().from('admin_fee_rules').select('*').order('created_at');
-const stayName: Record<string, string> = { any: 'Todos', semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
+const cfg = await stayConfig();
+const stayName: Record<string, string> = { any: 'Todas as estadias', academic_year: 'Ano letivo', semester: 'Flex' };
+cfg.tiers.forEach((x) => (stayName[x.slug] = `Escalão: ${x.name_pt}`));
+cfg.offers.forEach((x) => (stayName[x.slug] = `Oferta: ${x.name_pt}`));
+const choices = [['any', 'Todas as estadias'], ...cfg.tiers.map((x) => [x.slug, `Escalão: ${x.name_pt}`]), ...cfg.offers.map((x) => [x.slug, `Oferta: ${x.name_pt}`])];
 const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="checkbox" style="display:inline-flex;margin-right:8px"><input type="checkbox" name="${name}" value="${i + 1}"> ${m}</label>`).join('');
 ---
 <Admin title="Regras de preço">
@@ -24,7 +28,7 @@ const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="ch
     <div class="panel">
       <h3>Descontos</h3>
       <table class="tbl" style="margin-bottom:16px">
-        <tr><th>Nome</th><th>Tipo de estadia</th><th>Meses</th><th>%</th><th></th></tr>
+        <tr><th>Nome</th><th>Aplica-se a</th><th>Meses</th><th>%</th><th></th></tr>
         {(discounts ?? []).map((d: any) => (
           <tr><td>{d.name}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
             <td style="display:flex;gap:6px">
@@ -37,8 +41,8 @@ const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="ch
       <form method="post">
         <input type="hidden" name="action" value="add_discount" />
         <div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px">
-          <div><label>Nome</label><input name="name" placeholder="Ano letivo – verão" required /></div>
-          <div><label>Tipo de estadia</label><select name="stay_type">{Object.entries(stayName).map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
+          <div><label>Nome</label><input name="name" placeholder="Ano letivo – verão a 50%" required /></div>
+          <div><label>Aplica-se a</label><select name="stay_type">{choices.map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
           <div><label>Desconto %</label><input name="percent" type="number" min="1" max="100" required /></div>
         </div>
         <p style="margin:10px 0" set:html={monthsPicker()} />

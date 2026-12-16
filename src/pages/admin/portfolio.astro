@@ -1,6 +1,6 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { db } from '../../lib/data';
+import { db, stayConfig, acceptedOffers } from '../../lib/data';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
   const bulk = f.get('bulk');
@@ -29,7 +29,8 @@ const groups = (props ?? []).map((p: any) => ({ p, units: (units ?? []).filter((
 const total = units?.length ?? 0;
 const pub = units?.filter((u: any) => u.published).length ?? 0;
 const kindPt: Record<string, string> = { room: 'Quarto', studio: 'Estúdio', apartment: 'Apartamento' };
-const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
+const cfg = await stayConfig();
+const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); return !a ? 'Todas' : a.length ? a.map((s) => cfg.offers.find((o) => o.slug === s)?.name_pt ?? s).join(', ') : 'Nenhuma'; };
 ---
 <Admin title="Portefólio">
   <p class="muted">{pub} de {total} units publicadas · {groups.length} casas · última sincronização com o Vivin: <strong>{lastOk?.finished_at ? new Date(lastOk.finished_at).toLocaleString('pt-PT') : '—'}</strong>. Preços e disponibilidade vêm do Vivin.</p>
@@ -52,14 +53,14 @@ const stayPt: Record<string, string> = { semester: 'Semestre', academic_year: 'A
           <form method="post" style="display:inline"><input type="hidden" name="bulk" value="property" /><input type="hidden" name="property_id" value={p.id} /><input type="hidden" name="published" value={np === us.length ? '0' : '1'} /><button class="btn btn-outline" style="padding:.25em .8em;font-size:.85rem">{np === us.length ? 'Esconder casa' : 'Publicar casa'}</button></form>
         </summary>
         <table class="tbl">
-          <thead><tr><th>Unit</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Estadias</th><th>Fotos</th><th>Site</th><th></th></tr></thead>
+          <thead><tr><th>Unit</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Ofertas</th><th>Fotos</th><th>Site</th><th></th></tr></thead>
           <tbody>{us.map((u: any) => (
             <tr>
               <td><a href={`/admin/units/${u.id}`}><strong>{u.code ?? u.id}</strong></a><div class="small muted">{u.title_en ?? u.vivin_title ?? 'sem título'}</div></td>
               <td>{kindPt[u.kind ?? u.vivin_kind] ?? '—'}</td>
               <td>€{u.base_rent ?? '—'}{u.rent_type === 'variable' && <span class="small muted"> (varia)</span>}</td>
               <td class="small">{u.available_from ?? '—'}</td>
-              <td class="small">{(u.stay_types ?? []).map((s: string) => stayPt[s] ?? s).join(', ')}</td>
+              <td class="small">{offersLabel(u.stay_types)}</td>
               <td>{(u.photos?.length ? u.photos : u.vivin_photos ?? []).length}</td>
               <td>
                 <form method="post" style="display:flex;gap:6px;align-items:center">

@@ -2,21 +2,27 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
-import { listUnits } from '../lib/data';
+import OfferCards from '../components/OfferCards.astro';
+import { listUnits, stayConfig, todayISO } from '../lib/data';
+import { nextOffer } from '../lib/pricing';
 import { search, fmtDate } from '../lib/search';
 import { t, lp, locale, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const sp = Astro.url.searchParams;
+const cfg = await stayConfig();
+const today = todayISO();
+const offer = cfg.offers.find((o) => o.active && o.slug === sp.get('offer'));
+const od = offer ? nextOffer(offer, today) : null;
 const q = {
-  checkIn: sp.get('in') || undefined,
-  checkOut: sp.get('out') || undefined,
+  checkIn: od?.start ?? (sp.get('in') || undefined),
+  checkOut: od?.end ?? (sp.get('out') || undefined),
   maxBudget: sp.get('max') ? Number(sp.get('max')) : undefined,
   kind: sp.get('kind') || undefined,
   bathroom: sp.get('bath') === '1',
 };
 const validDates = q.checkIn && q.checkOut && q.checkOut > q.checkIn;
-const units = await listUnits();
+const units = (await listUnits()).filter((u) => !offer || !u.offers || u.offers.includes(offer.slug));
 const { exact, near } = search(units, q);
 const keep = new URLSearchParams();
 if (validDates) { keep.set('in', q.checkIn!); keep.set('out', q.checkOut!); }
@@ -49,8 +55,12 @@ const loc = locale(lang);
     </div>
   </section>
   <section class="wrap results">
+    <OfferCards lang={lang} offers={cfg.offers} today={today} selected={offer?.slug} compact />
+    {offer && <p class="offer-blurb">{lang === 'pt' ? offer.blurb_pt : offer.blurb_en}</p>}
     <p class="muted">
-      {validDates
+      {offer
+        ? t(lang, 'offer_res', { n: exact.length, o: lang === 'pt' ? offer.name_pt : offer.name_en, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
+        : validDates
         ? t(lang, 'res_dates', { n: exact.length, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
         : t(lang, 'res_all', { n: exact.length })}
     </p>
@@ -76,6 +86,7 @@ const loc = locale(lang);
   .filters select { height: 100%; }
   .bath { margin: 0; white-space: nowrap; align-self: center; }
   .results { padding-top: 28px; }
+  .offer-blurb { font-weight: 600; margin: 0 0 4px; }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
   @media (max-width: 960px) { .filters { grid-template-columns: 1fr 1fr; } .filters .dr { grid-column: 1 / -1; } .filters .btn { grid-column: 1 / -1; } }

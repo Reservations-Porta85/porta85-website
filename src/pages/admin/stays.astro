@@ -1,0 +1,80 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db, stayConfig } from '../../lib/data';
+import type { StayTier, StayOffer } from '../../lib/pricing';
+let msg = '';
+const slugify = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const md = (v: string) => /^\d{2}-\d{2}$/.test(v);
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const n = (k: string) => f.getAll(k).map((x) => String(x).trim());
+  // tiers
+  const tN = n('t_name_pt'), tE = n('t_name_en'), tS = n('t_slug'), tM = n('t_max'), tDel = n('t_del');
+  const tiers: StayTier[] = tN.map((name, i) => ({
+    slug: tS[i] || slugify(name), name_pt: name, name_en: tE[i] || name,
+    maxMonths: tM[i] === '' ? null : Number(tM[i]),
+  })).filter((x, i) => x.name_pt && !tDel.includes(tS[i] || '__new'));
+  tiers.sort((a, b) => (a.maxMonths ?? 999) - (b.maxMonths ?? 999));
+  // offers
+  const oN = n('o_name_pt'), oE = n('o_name_en'), oS = n('o_slug'), oSt = n('o_start'), oEn = n('o_end'), oBp = n('o_blurb_pt'), oBe = n('o_blurb_en'), oAct = n('o_active'), oDel = n('o_del');
+  const offers: StayOffer[] = oN.map((name, i) => ({
+    slug: oS[i] || slugify(name), name_pt: name, name_en: oE[i] || name,
+    start: oSt[i], end: oEn[i], blurb_pt: oBp[i] ?? '', blurb_en: oBe[i] ?? '', active: oAct.includes(oS[i] || '__new'),
+  })).filter((x, i) => x.name_pt && !oDel.includes(oS[i] || '__new'));
+  const bad = offers.find((o) => !md(o.start) || !md(o.end));
+  if (!tiers.length || tiers[tiers.length - 1].maxMonths != null) msg = 'Erro: o último escalão tem de ficar sem limite (campo "até" vazio).';
+  else if (bad) msg = `Erro: datas de "${bad.name_pt}" têm de estar no formato MM-DD (ex.: 09-01).`;
+  else {
+    const { error } = await db().from('settings').upsert([{ key: 'stay_tiers', value: tiers }, { key: 'stay_offers', value: offers }]);
+    msg = error ? `Erro ao gravar: ${error.message}` : 'Alterações gravadas.';
+  }
+}
+const { tiers, offers } = await stayConfig();
+---
+<Admin title="Estadias">
+  {msg && <p class={msg.startsWith('Erro') ? 'alert alert-err' : 'alert alert-ok'}>{msg}</p>}
+  <form method="post" style="display:grid;gap:20px;max-width:980px">
+    <div class="panel">
+      <h3>Escalões de duração</h3>
+      <p class="small muted">Servem para os descontos. O site calcula o escalão pela duração do contrato. Ex.: "até 7" inclui 7 meses certos; 7,5 meses já passa ao escalão seguinte. O último fica sem limite.</p>
+      <table class="tbl">
+        <tr><th>Nome (PT)</th><th>Nome (EN)</th><th>Até (meses)</th><th>Apagar</th></tr>
+        {tiers.map((x) => (
+          <tr>
+            <td><input type="hidden" name="t_slug" value={x.slug} /><input name="t_name_pt" value={x.name_pt} /></td>
+            <td><input name="t_name_en" value={x.name_en} /></td>
+            <td style="width:120px"><input name="t_max" type="number" step="0.5" min="0.5" value={x.maxMonths ?? ''} placeholder="sem limite" /></td>
+            <td><input type="checkbox" name="t_del" value={x.slug} style="width:auto" /></td>
+          </tr>
+        ))}
+        <tr>
+          <td><input type="hidden" name="t_slug" value="" /><input name="t_name_pt" placeholder="+ Novo escalão" /></td>
+          <td><input name="t_name_en" /></td><td><input name="t_max" type="number" step="0.5" min="0.5" /></td><td></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="panel">
+      <h3>Ofertas (o que o cliente vê)</h3>
+      <p class="small muted">Aparecem na página inicial e na pesquisa. Um clique preenche as datas. Datas em MM-DD; se o fim for antes do início, termina no ano seguinte. Uma reserva conta como oferta se começar na data de início e for pelo menos até à data de fim. Os descontos de cada oferta definem-se em Regras de preço.</p>
+      {[...offers, null].map((o) => (
+        <div class="card" style="padding:16px;margin-top:12px;box-shadow:none;border:1px solid var(--linhas)">
+          <input type="hidden" name="o_slug" value={o?.slug ?? ''} />
+          <div class="form-grid">
+            <label>Nome (PT)<input name="o_name_pt" value={o?.name_pt ?? ''} placeholder={o ? '' : '+ Nova oferta'} /></label>
+            <label>Nome (EN)<input name="o_name_en" value={o?.name_en ?? ''} /></label>
+            <label>Início (MM-DD)<input name="o_start" value={o?.start ?? ''} placeholder="09-01" /></label>
+            <label>Fim (MM-DD)<input name="o_end" value={o?.end ?? ''} placeholder="08-31" /></label>
+            <label>Texto (PT)<textarea name="o_blurb_pt" rows="2">{o?.blurb_pt ?? ''}</textarea></label>
+            <label>Texto (EN)<textarea name="o_blurb_en" rows="2">{o?.blurb_en ?? ''}</textarea></label>
+          </div>
+          <div style="display:flex;gap:20px;margin-top:8px">
+            <label class="check"><input type="checkbox" name="o_active" value={o?.slug ?? '__new'} checked={o ? o.active : true} /> <span>Ativa no site</span></label>
+            {o && <label class="check"><input type="checkbox" name="o_del" value={o.slug} /> <span>Apagar</span></label>}
+          </div>
+        </div>
+      ))}
+    </div>
+    <div><button class="btn btn-primary">Gravar</button></div>
+  </form>
+</Admin>

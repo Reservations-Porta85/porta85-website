@@ -2,7 +2,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { ENV } from './env';
 import demo from '../data-demo.json';
-import type { Cycle, StayType, DiscountRule, AdminFeeRule, UnitPricing } from './pricing';
+import type { Cycle, DiscountRule, AdminFeeRule, UnitPricing, StayTier, StayOffer } from './pricing';
+import { DEFAULT_TIERS, DEFAULT_OFFERS } from './pricing';
 import { nextFreeDate } from './pricing';
 
 export interface Unit {
@@ -23,7 +24,8 @@ export interface Unit {
   bed_type: string | null;
   light_view: string | null;
   cycle: Cycle;
-  stay_types: StayType[];
+  /** Offers this unit accepts (slugs); null = all active offers. */
+  offers: string[] | null;
   photos: string[];
   rent_type: 'fixed' | 'variable';
   base_rent: number;
@@ -117,7 +119,7 @@ function demoData() {
     return {
       id: u.id, code: u.id, admin_fee: 150, property_id: u.property_id, kind: u.kind, slug: slugify(`${u.kind}-${u.id}`), title,
       description: '', capacity: u.capacity, size_m2: null, private_bathroom: u.kind === 'studio' ? true : null,
-      balcony: null, bed_type: null, light_view: null, cycle: 'fortnightly', stay_types: ['semester', 'flex'],
+      balcony: null, bed_type: null, light_view: null, cycle: 'fortnightly', offers: null,
       photos: [], rent_type: 'fixed', base_rent: u.base_rent, rent_by_month: null, extra_per_tenant: u.capacity > 1 ? 100 : 0,
       deposit: null, min_stay_months: 1, available_from: u.available_from, blocks: u.blocks, property: p,
     } as Unit;
@@ -157,9 +159,24 @@ export async function pricingRules(): Promise<{ discounts: DiscountRule[]; admin
     db().from('admin_fee_rules').select('*'),
   ]);
   return {
-    discounts: (d.data ?? []).map((r: any) => ({ stayType: r.stay_type, months: r.months, percent: Number(r.percent) })),
+    discounts: (d.data ?? []).map((r: any) => ({ stayType: ({ academic_year: 'ano-letivo', semester: 'flex' } as Record<string, string>)[r.stay_type] ?? r.stay_type, months: r.months, percent: Number(r.percent) })),
     adminFees: (a.data ?? []).map((r: any) => ({ months: r.months, amount: Number(r.amount) })),
   };
+}
+
+const LEGACY = ['semester', 'academic_year', 'flex'];
+/** Old values (semester/academic_year/flex) mean "accepts every offer"; new values are offer slugs. */
+export function acceptedOffers(v: string[] | null | undefined): string[] | null {
+  if (!v || v.every((x) => LEGACY.includes(x))) return null;
+  return v.filter((x) => !LEGACY.includes(x) && x !== 'none');
+}
+
+export async function stayConfig(): Promise<{ tiers: StayTier[]; offers: StayOffer[] }> {
+  const [tiers, offers] = await Promise.all([
+    getSetting<StayTier[]>('stay_tiers', DEFAULT_TIERS),
+    getSetting<StayOffer[]>('stay_offers', DEFAULT_OFFERS),
+  ]);
+  return { tiers: tiers?.length ? tiers : DEFAULT_TIERS, offers: Array.isArray(offers) ? offers : DEFAULT_OFFERS };
 }
 
 export async function getSetting<T = string>(key: string, fallback: T): Promise<T> {
@@ -208,7 +225,7 @@ function mapUnitRow(r: any): Unit {
     id: r.id, code: r.code ?? null, admin_fee: r.admin_fee == null ? null : Number(r.admin_fee), property_id: r.property_id, kind: r.kind ?? r.vivin_kind ?? 'room', slug: r.slug ?? slugify(`${r.title_en ?? r.vivin_title ?? 'room'}-${r.code ?? r.id}`),
     title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, title_pt: r.title_pt ?? null, description: r.description_en ?? '', description_pt: r.description_pt ?? null, capacity: r.capacity ?? 1,
     size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type,
-    light_view: r.light_view, cycle: r.cycle, stay_types: r.stay_types ?? ['semester', 'flex'],
+    light_view: r.light_view, cycle: r.cycle, offers: acceptedOffers(r.stay_types),
     photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
     rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,
     min_stay_months: Math.max(1, r.min_stay_months ?? 1), available_from: r.available_from, blocks: r.blocks ?? [], property,

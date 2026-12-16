@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { ENV } from '../../lib/env';
-import { db, hasDb, getUnit, listUnits, pricingOf, pricingRules, getSetting, todayISO } from '../../lib/data';
-import { buildPaymentPlan, contractDates, isFree, type StayType } from '../../lib/pricing';
+import { db, hasDb, getUnit, listUnits, pricingOf, pricingRules, getSetting, todayISO, stayConfig } from '../../lib/data';
+import { buildPaymentPlan, contractDates, isFree } from '../../lib/pricing';
 import { sendMail, planHtml, wrap, esc } from '../../lib/mail';
 import { fmtDate } from '../../lib/search';
 import { t, type Lang } from '../../lib/i18n';
@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   let plan = null as ReturnType<typeof buildPaymentPlan> | null;
   const checkIn = get('in'), checkOut = get('out');
   const persons = Math.max(1, Number(get('persons') || 1));
-  const stay = (get('stay') || 'flex') as StayType;
+  let stay: string | null = null;
 
   if (kind === 'booking') {
     const units = await listUnits();
@@ -38,14 +38,16 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
     if (!checkIn || !checkOut || checkOut <= checkIn) return fail(t(lang, 'err_dates'));
     const c = contractDates(checkIn, checkOut, unit.cycle);
     if (!isFree(unit.blocks, c.start, c.end)) return fail(t(lang, 'err_taken'));
-    const rules = await pricingRules();
-    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, stayType: stay, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 });
+    const [rules, cfg] = await Promise.all([pricingRules(), stayConfig()]);
+    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, tiers: cfg.tiers, offers: cfg.offers, allowedOffers: unit.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 });
+    const names = [cfg.tiers.find((x) => x.slug === plan!.tier)?.name_pt ?? plan.tier, ...plan.offers.map((o) => cfg.offers.find((x) => x.slug === o)?.name_pt ?? o)];
+    stay = names.join(' + ');
   }
 
   const row = {
     kind, unit_id: unit?.id ?? null, name, email,
     whatsapp: get('whatsapp') || null, check_in: checkIn || null, check_out: checkOut || null,
-    stay_type: kind === 'booking' ? stay : null, persons: kind === 'booking' ? persons : null,
+    stay_type: stay, persons: kind === 'booking' ? persons : null,
     profile: get('profile') || null, organisation: get('organisation') || null, heard_from: get('heard') || null,
     message: get('message').slice(0, 4000) || null, consent: true, plan,
     utm: Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].map((k) => [k, new URL(request.headers.get('referer') || base).searchParams.get(k)]).filter(([, v]) => v)),
@@ -66,7 +68,7 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   if (kind === 'booking' && unit && plan) {
     const subject = `[Novo pedido] ${unit.code ?? unit.id} · ${fmtDate(checkIn)} → ${fmtDate(checkOut)} · ${name}`;
     const details = `<p><strong>${esc(name)}</strong> · ${esc(email)}${row.whatsapp ? ' · ' + esc(row.whatsapp) : ''}</p>
-<p>${esc(unit.title)} (${esc(unit.code ?? unit.id)}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay)} · Idioma: ${lang.toUpperCase()}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
+<p>${esc(unit.title)} (${esc(unit.code ?? unit.id)}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay ?? '—')} · Idioma: ${lang.toUpperCase()}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
 ${row.message ? `<p>Mensagem: ${esc(row.message)}</p>` : ''}${planHtml(plan)}<p><a href="${adminLink}">Abrir no back office</a></p>`;
     await sendMail({ to: notify, subject, html: wrap(details), replyTo: email });
     const first = esc(name.split(' ')[0]);

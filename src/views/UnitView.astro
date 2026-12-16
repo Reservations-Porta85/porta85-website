@@ -2,8 +2,8 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
-import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, type Unit } from '../lib/data';
-import { buildPaymentPlan, contractDates, isFree, monthRent, availableStayTypes, type StayType } from '../lib/pricing';
+import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
+import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
 interface Props { lang: Lang; u: Unit }
@@ -22,8 +22,11 @@ const k = u.kind === 'studio' ? t(lang, 'k_studio') : t(lang, 'k_room');
 
 let plan: ReturnType<typeof buildPaymentPlan> | null = null;
 let problem = '';
-let stayTypes: StayType[] = [];
-let stayType: StayType = 'flex';
+const cfg = await stayConfig();
+const offerLinks = cfg.offers
+  .filter((o) => o.active && (!u.offers || u.offers.includes(o.slug)))
+  .map((o) => ({ o, ...nextOffer(o, today) }))
+  .filter((x) => isFree(u.blocks, x.start, x.end) && (!u.available_from || u.available_from <= x.start));
 if (checkIn && checkOut) {
   if (checkOut <= checkIn) problem = t(lang, 'date_err');
   else if (checkIn < today) problem = t(lang, 'err_past');
@@ -35,11 +38,8 @@ if (checkIn && checkOut) {
     } else if (months < (u.min_stay_months ?? 1) - 0.05) {
       problem = t(lang, 'err_min', { n: u.min_stay_months ?? 1 });
     } else {
-      stayTypes = availableStayTypes(checkIn, checkOut, u.stay_types);
-      const requested = sp.get('stay') as StayType | null;
-      stayType = requested && stayTypes.includes(requested) ? requested : stayTypes[0];
       const rules = await pricingRules();
-      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, stayType, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: u.admin_fee ?? 150 });
+      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, tiers: cfg.tiers, offers: cfg.offers, allowedOffers: u.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: u.admin_fee ?? 150 });
     }
   }
 }
@@ -120,6 +120,12 @@ const here = lp(lang, `/rooms/${u.slug}`);
           <>
             <h2 class="h3" style="margin-top:0">{t(lang, 'your_stay')}</h2>
             <form method="get" action="#book" class="dates" id="dates-form">
+              {offerLinks.length > 0 && (
+                <div class="offer-quick">
+                  <span class="small muted">{t(lang, 'offer_shortcut')}:</span>
+                  {offerLinks.map(({ o, start, end }) => <a class={`tag ${checkIn === start && checkOut === end ? '' : 'light'}`} href={`?in=${start}&out=${end}${persons > 1 ? `&persons=${persons}` : ''}#book`}>{lang === 'pt' ? o.name_pt : o.name_en}</a>)}
+                </div>
+              )}
               <DateRange lang={lang} valueIn={checkIn} valueOut={checkOut} blocks={u.blocks} minDate={moveIn && moveIn > today ? moveIn : today} />
               {u.capacity > 1 && <div><label for="b-p">{t(lang, 'people')}</label><select id="b-p" name="persons">{Array.from({ length: u.capacity }, (_, i) => <option value={i + 1} selected={persons === i + 1}>{i + 1}</option>)}</select></div>}
               <button class="btn btn-green btn-block" type="submit">{t(lang, 'see_price')}</button>
@@ -127,12 +133,10 @@ const here = lp(lang, `/rooms/${u.slug}`);
             {problem && <p class="notice error">{problem}</p>}
             {plan && (
               <div class="plan">
-                {stayTypes.length > 1 && (
-                  <form method="get" action="#book" class="stay-types">
-                    <input type="hidden" name="in" value={checkIn} /><input type="hidden" name="out" value={checkOut} /><input type="hidden" name="persons" value={persons} />
-                    {stayTypes.map((s) => <button name="stay" value={s} class={`tag ${s === stayType ? '' : 'light'}`}>{t(lang, `stay_${s}` as any)}</button>)}
-                  </form>
-                )}
+                <p class="stay-types">
+                  {(() => { const tr = cfg.tiers.find((x) => x.slug === plan!.tier); return <span class="tag light">{tr ? (lang === 'pt' ? tr.name_pt : tr.name_en) : plan!.tier} · {t(lang, 'months_n', { n: String(plan!.months).replace('.', lang === 'pt' ? ',' : '.') })}</span>; })()}
+                  {plan.offers.map((slug) => { const o = cfg.offers.find((x) => x.slug === slug); return o && <span class="tag">✓ {lang === 'pt' ? o.name_pt : o.name_en}</span>; })}
+                </p>
                 <p class="small"><strong>{t(lang, 'contract')}:</strong> {fmtDate(plan.contractStart, undefined, loc)} – {fmtDate(plan.contractEnd, undefined, loc)}</p>
                 <table class="plan">
                   {plan.lines.map((l) => <tr><td>{l.fraction === 1 ? new Date(l.from + 'T00:00:00Z').toLocaleDateString(loc, { month: 'short', year: 'numeric', timeZone: 'UTC' }) : `${fmtDate(l.from, { day: 'numeric' }, loc)}–${fmtDate(l.to, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}`}{l.discountPercent ? ` (−${l.discountPercent}%)` : ''}</td><td>{eur(l.amount)}</td></tr>)}
@@ -149,7 +153,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
                   <input type="hidden" name="kind" value="booking" /><input type="hidden" name="lang" value={lang} />
                   <input type="hidden" name="unit" value={u.id} />
                   <input type="hidden" name="in" value={checkIn} /><input type="hidden" name="out" value={checkOut} />
-                  <input type="hidden" name="persons" value={persons} /><input type="hidden" name="stay" value={stayType} />
+                  <input type="hidden" name="persons" value={persons} />
                   <input type="hidden" name="return" value={here} />
                   <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
                   <div class="field"><label for="f-name">{t(lang, 'name')}</label><input id="f-name" name="name" required autocomplete="name" /></div>
@@ -214,6 +218,8 @@ const here = lp(lang, `/rooms/${u.slug}`);
   .book :global(.dr-pop) { left: auto; right: 0; }
   .plan { margin-top: 12px; }
   .stay-types { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .offer-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; margin-bottom: 4px; }
+  .offer-quick a { text-decoration: none; }
   .stay-types button { border: 0; cursor: pointer; font-family: inherit; }
   .form-title { margin-top: 24px; }
   .more { margin-bottom: 14px; } .more summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }

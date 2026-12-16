@@ -2,7 +2,66 @@
 // Pure functions, no I/O. Rules from the product spec, section 7.
 
 export type Cycle = 'fortnightly' | 'monthly' | 'daily';
-export type StayType = 'semester' | 'academic_year' | 'flex';
+/** Slug of a duration tier (e.g. 'flex') or of a dated offer (e.g. 'ano-letivo'). */
+export type StayType = string;
+
+/** Duration tier, used for discounts. Ordered; a stay falls in the first tier whose maxMonths >= its length. */
+export interface StayTier { slug: string; name_en: string; name_pt: string; maxMonths: number | null }
+
+/** Dated commercial offer (e.g. academic year 09-01 → 08-31). Dates are MM-DD; end before start = next year. */
+export interface StayOffer {
+  slug: string; name_en: string; name_pt: string; blurb_en: string; blurb_pt: string;
+  start: string; end: string; active: boolean;
+}
+
+export const DEFAULT_TIERS: StayTier[] = [
+  { slug: 'flex', name_en: 'Flex', name_pt: 'Flex', maxMonths: 7 },
+  { slug: 'medio', name_en: 'Mid term', name_pt: 'Média duração', maxMonths: 11 },
+  { slug: 'longo', name_en: 'Long term', name_pt: 'Longa duração', maxMonths: null },
+];
+
+export const DEFAULT_OFFERS: StayOffer[] = [
+  { slug: 'ano-letivo', name_en: 'Academic year', name_pt: 'Ano letivo', start: '09-01', end: '08-31', active: true,
+    blurb_en: 'September to August, in line with the university calendar. July and August at half price.',
+    blurb_pt: 'De setembro a agosto, ao ritmo das universidades portuguesas. Julho e agosto a metade do preço.' },
+  { slug: 'semestre-1', name_en: '1st semester', name_pt: '1.º semestre', start: '09-01', end: '01-31', active: true,
+    blurb_en: 'September to January, for one semester in Lisbon.',
+    blurb_pt: 'De setembro a janeiro, só para o 1.º semestre.' },
+  { slug: 'semestre-2', name_en: '2nd semester', name_pt: '2.º semestre', start: '02-01', end: '07-31', active: true,
+    blurb_en: 'February to July, for one semester in Lisbon.',
+    blurb_pt: 'De fevereiro a julho, só para o 2.º semestre.' },
+];
+
+/** Tier for a contract length in months. */
+export function tierFor(months: number, tiers: StayTier[] = DEFAULT_TIERS): StayTier {
+  return tiers.find((t) => t.maxMonths == null || months <= t.maxMonths + 1e-9) ?? tiers[tiers.length - 1];
+}
+
+/** Start/end dates of an offer, starting in `year`. */
+export function offerDates(o: StayOffer, year: number) {
+  const start = `${year}-${o.start}`;
+  const end = `${o.end < o.start ? year + 1 : year}-${o.end}`;
+  return { start, end };
+}
+
+/** Next occurrence of an offer starting on or after `today`. */
+export function nextOffer(o: StayOffer, today: string) {
+  const y = Number(today.slice(0, 4));
+  const cur = offerDates(o, y);
+  return cur.start >= today ? cur : offerDates(o, y + 1);
+}
+
+/** Offers a contract qualifies for: it starts on the offer's start date and covers it to the end. */
+export function offersMatching(contractStart: string, contractEnd: string, offers: StayOffer[], allowed?: string[]): StayOffer[] {
+  const y = Number(contractStart.slice(0, 4));
+  const hits = offers
+    .filter((o) => o.active && (!allowed || allowed.includes(o.slug)))
+    .map((o) => ({ o, ...offerDates(o, y) }))
+    .filter((r) => r.start === contractStart && contractEnd >= r.end);
+  // Keep the offer that covers the most (a full academic year is not also "1st semester").
+  const longest = hits.reduce((m, r) => (r.end > m ? r.end : m), '');
+  return hits.filter((r) => r.end === longest).map((r) => r.o);
+}
 
 export interface UnitPricing {
   rentType: 'fixed' | 'variable';
@@ -37,6 +96,9 @@ export interface PlanLine {
 export interface PaymentPlan {
   contractStart: string;
   contractEnd: string;
+  months: number;
+  tier: string;
+  offers: string[];
   lines: PlanLine[];
   rentTotal: number;
   averageMonthly: number;
@@ -97,17 +159,6 @@ export function adminFeeFor(checkIn: string, rules: AdminFeeRule[], fallback = 1
   return r ? r.amount : fallback;
 }
 
-/** Stay types offered for a given period (simple rules; academic year = Sep 1 → Aug 31). */
-export function availableStayTypes(checkIn: string, checkOut: string, allowed: StayType[]): StayType[] {
-  const a = d(checkIn), b = d(checkOut);
-  const months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth()) + 1;
-  const out: StayType[] = [];
-  const isAcademic = a.getUTCMonth() === 8 && b.getUTCMonth() === 7 && b.getUTCFullYear() === a.getUTCFullYear() + 1;
-  if (allowed.includes('academic_year') && isAcademic) out.push('academic_year');
-  if (allowed.includes('semester') && months <= 6) out.push('semester');
-  if (allowed.includes('flex') || out.length === 0) out.push('flex');
-  return out;
-}
 
 export function buildPaymentPlan(opts: {
   pricing: UnitPricing;
@@ -116,7 +167,10 @@ export function buildPaymentPlan(opts: {
   checkOut: string;
   today: string;
   persons?: number;
-  stayType?: StayType;
+  tiers?: StayTier[];
+  offers?: StayOffer[];
+  /** Offers this unit accepts (slugs). Undefined = all active offers. */
+  allowedOffers?: string[];
   discounts?: DiscountRule[];
   adminFeeRules?: AdminFeeRule[];
   defaultAdminFee?: number;
@@ -124,9 +178,6 @@ export function buildPaymentPlan(opts: {
   const { pricing, cycle, checkIn, checkOut, today } = opts;
   const persons = Math.max(1, opts.persons ?? 1);
   const extra = (pricing.extraPerTenant ?? 0) * (persons - 1);
-  const discounts = (opts.discounts ?? []).filter(
-    (r) => r.stayType === 'any' || r.stayType === (opts.stayType ?? 'flex'),
-  );
   const { start, end } = contractDates(checkIn, checkOut, cycle);
   const s = d(start), e = d(end);
   const lines: PlanLine[] = [];
@@ -148,8 +199,8 @@ export function buildPaymentPlan(opts: {
     }
     const month1 = m0 + 1;
     const full = monthRent(pricing, y, month1, today) + extra;
-    const disc = discounts.filter((r) => r.months.includes(month1)).reduce((acc, r) => Math.max(acc, r.percent), 0);
-    const amount = round2(full * fraction * (1 - disc / 100));
+    const disc = 0;
+    const amount = round2(full * fraction);
     const from = iso(new Date(Date.UTC(y, m0, segStart)));
     const to = iso(new Date(Date.UTC(y, m0, segEnd)));
     const label =
@@ -159,14 +210,28 @@ export function buildPaymentPlan(opts: {
     if (m0 > 11) { m0 = 0; y++; }
   }
 
-  const rentTotal = round2(lines.reduce((a, l) => a + l.amount, 0));
+  // Discounts depend on the whole stay: its duration tier and any dated offer it matches.
   const monthsCharged = lines.reduce((a, l) => a + l.fraction, 0) || 1;
+  const tier = tierFor(monthsCharged, opts.tiers ?? DEFAULT_TIERS);
+  const offers = offersMatching(start, end, opts.offers ?? DEFAULT_OFFERS, opts.allowedOffers);
+  const applies = new Set(['any', tier.slug, ...offers.map((o) => o.slug)]);
+  const discounts = (opts.discounts ?? []).filter((r) => applies.has(r.stayType));
+  for (const l of lines) {
+    const month1 = Number(l.from.slice(5, 7));
+    const disc = discounts.filter((r) => r.months.includes(month1)).reduce((acc, r) => Math.max(acc, r.percent), 0);
+    l.discountPercent = disc;
+    l.amount = round2(l.monthlyRent * l.fraction * (1 - disc / 100));
+  }
+  const rentTotal = round2(lines.reduce((a, l) => a + l.amount, 0));
   const firstFull = lines[0]?.monthlyRent ?? pricing.baseRent;
   const deposit = round2(pricing.deposit ?? firstFull); // open question: base of the deposit
   const adminFee = adminFeeFor(checkIn, opts.adminFeeRules ?? [], opts.defaultAdminFee ?? 150);
   return {
     contractStart: start,
     contractEnd: end,
+    months: round2(monthsCharged),
+    tier: tier.slug,
+    offers: offers.map((o) => o.slug),
     lines,
     rentTotal,
     averageMonthly: round2(rentTotal / monthsCharged),

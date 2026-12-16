@@ -1,7 +1,8 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db } from '../../../lib/data';
+import { db, stayConfig, acceptedOffers } from '../../../lib/data';
 const id = Astro.params.id!;
+const cfg = await stayConfig();
 let msg = '';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
@@ -18,12 +19,13 @@ if (Astro.request.method === 'POST') {
     const { error } = await db().storage.from('photos').upload(path, await file.arrayBuffer(), { contentType: file.type || 'image/jpeg', upsert: true });
     if (!error) photos.push(db().storage.from('photos').getPublicUrl(path).data.publicUrl);
   }
-  const stay = f.getAll('stay_types').map(String).filter((s) => ['semester', 'academic_year', 'flex'].includes(s));
+  const chosen = f.getAll('offers').map(String);
+  const stay = chosen.length === cfg.offers.length ? ['semester', 'academic_year', 'flex'] : chosen.length ? chosen : ['none'];
   const { error } = await db().from('units').update({
     title_en: txt('title_en'), title_pt: txt('title_pt'),
     description_en: txt('description_en'), description_pt: txt('description_pt'),
     kind: txt('kind'), bed_type: txt('bed_type'), light_view: txt('light_view'), balcony: tri('balcony'),
-    stay_types: stay.length ? stay : ['flex'],
+    stay_types: stay,
     published: f.get('published') === 'on', featured: f.get('featured') === 'on',
     photos, updated_at: new Date().toISOString(),
   }).eq('id', id);
@@ -33,7 +35,8 @@ const { data: u } = await db().from('units').select('*, property:properties(id,c
 if (!u) return Astro.redirect('/admin/portfolio');
 const ownPhotos: string[] = u.photos ?? [];
 const vivinPhotos: string[] = u.vivin_photos ?? [];
-const stays = u.stay_types ?? [];
+const acc = acceptedOffers(u.stay_types);
+const accepts = (slug: string) => !acc || acc.includes(slug);
 const tri = (v: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : '');
 ---
 <Admin title={`Editar ${u.code ?? u.id}`}>
@@ -59,12 +62,10 @@ const tri = (v: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : ''
       </label>
     </div>
 
-    <h2 class="h3" style="margin-top:24px">Tipos de estadia</h2>
-    <p class="muted small">O cliente só vê os tipos que encaixam nas datas que escolheu. Os descontos de cada tipo definem-se em Regras de preço.</p>
+    <h2 class="h3" style="margin-top:24px">Ofertas que esta unit aceita</h2>
+    <p class="muted small">Desmarca as ofertas que não fazem sentido aqui (ex.: casa que não aceita só um semestre). A unit deixa de aparecer nessa oferta e não recebe os descontos dela. Os escalões de duração aplicam-se sempre. Edita ofertas e escalões em <a href="/admin/stays">Estadias</a>.</p>
     <div style="display:flex;gap:20px;flex-wrap:wrap">
-      <label class="check"><input type="checkbox" name="stay_types" value="semester" checked={stays.includes('semester')} /> <span>Semestre (até 6 meses)</span></label>
-      <label class="check"><input type="checkbox" name="stay_types" value="academic_year" checked={stays.includes('academic_year')} /> <span>Ano letivo (1 set → 31 ago)</span></label>
-      <label class="check"><input type="checkbox" name="stay_types" value="flex" checked={stays.includes('flex')} /> <span>Flex (qualquer duração)</span></label>
+      {cfg.offers.map((o) => <label class="check"><input type="checkbox" name="offers" value={o.slug} checked={accepts(o.slug)} /> <span>{o.name_pt} <span class="small muted">({o.start} → {o.end})</span></span></label>)}
     </div>
 
     <h2 class="h3" style="margin-top:24px">Fotos</h2>

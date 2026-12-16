@@ -82,6 +82,9 @@ const en = {
   add_dates: 'Add your dates to see your contract dates and every payment before you send a request.',
   share: 'Share', copy_link: 'Copy link', copied: 'Copied!', more_home: 'More in this home', check_price: 'Check price', per_month: '/ month',
   stay_semester: 'Semester', stay_academic_year: 'Academic year', stay_flex: 'Flexible stay',
+  offers_eyebrow: 'For students', offers_h: 'Stays that follow the university calendar', offers_p: 'Pick a plan and we show you the rooms free for those exact dates. Or choose your own dates: you can move in any day.',
+  offer_see: 'See rooms', offer_shortcut: 'Quick dates', offer_any: 'Any dates', duration: 'Duration', offer_applied: 'Plan applied', offer_res: '{n} rooms and studios free for the {o}, {a} to {b}.',
+  months_n: '{n} months',
   // house
   in_home: 'Rooms in this home', across_floors: 'across {n} floors', living_room: 'living room', elevator: 'elevator', all_booked: 'Everything here is booked for now.', other_rooms: 'See other rooms',
   // how
@@ -173,6 +176,9 @@ const pt: Dict = {
   add_dates: 'Indica as datas para veres as datas do contrato e todos os pagamentos antes de enviares o pedido.',
   share: 'Partilhar', copy_link: 'Copiar link', copied: 'Copiado!', more_home: 'Mais nesta casa', check_price: 'Ver preço', per_month: '/ mês',
   stay_semester: 'Semestre', stay_academic_year: 'Ano letivo', stay_flex: 'Estadia flexível',
+  offers_eyebrow: 'Para estudantes', offers_h: 'Estadias ao ritmo do calendário académico', offers_p: 'Escolhe um plano e mostramos-te os quartos livres para essas datas. Ou escolhe as tuas datas: podes entrar em qualquer dia.',
+  offer_see: 'Ver quartos', offer_shortcut: 'Datas rápidas', offer_any: 'Outras datas', duration: 'Duração', offer_applied: 'Plano aplicado', offer_res: '{n} quartos e estúdios livres para o {o}, de {a} a {b}.',
+  months_n: '{n} meses',
   in_home: 'Quartos nesta casa', across_floors: 'em {n} pisos', living_room: 'sala de estar', elevator: 'elevador', all_booked: 'Está tudo reservado por agora.', other_rooms: 'Ver outros quartos',
   how_title: 'Como funciona', how_desc: 'Como funciona reservar um quarto na Porta 85: escolher, pedir, confirmar, mudar. E respostas às perguntas mais comuns.',
   how_h1: 'Reservar com a Porta 85',

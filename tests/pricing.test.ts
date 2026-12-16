@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { contractDates, monthRent, buildPaymentPlan, isFree, nextFreeDate, availableStayTypes } from '../src/lib/pricing';
+import { contractDates, monthRent, buildPaymentPlan, isFree, nextFreeDate, tierFor, offersMatching, nextOffer, DEFAULT_OFFERS } from '../src/lib/pricing';
 
 const TODAY = '2026-12-16';
 
@@ -61,7 +61,7 @@ describe('buildPaymentPlan', () => {
   it('academic year summer discount', () => {
     const p = buildPaymentPlan({
       pricing: fixed, cycle: 'monthly', checkIn: '2027-09-01', checkOut: '2028-08-31', today: TODAY,
-      stayType: 'academic_year', discounts: [{ stayType: 'academic_year', months: [7, 8], percent: 50 }],
+      discounts: [{ stayType: 'ano-letivo', months: [7, 8], percent: 50 }],
     });
     expect(p.lines).toHaveLength(12);
     expect(p.rentTotal).toBe(600 * 10 + 300 * 2);
@@ -82,8 +82,27 @@ describe('availability', () => {
     expect(nextFreeDate(blocks, '2026-12-16')).toBe('2027-02-01');
     expect(nextFreeDate(blocks, '2027-03-10')).toBe('2027-07-01');
   });
-  it('stay types', () => {
-    expect(availableStayTypes('2027-09-01', '2028-08-31', ['semester', 'academic_year', 'flex'])).toEqual(['academic_year', 'flex']);
-    expect(availableStayTypes('2027-02-01', '2027-06-30', ['semester', 'flex'])).toEqual(['semester', 'flex']);
+  it('tiers by duration', () => {
+    expect(tierFor(1).slug).toBe('flex');
+    expect(tierFor(7).slug).toBe('flex');
+    expect(tierFor(7.5).slug).toBe('medio');
+    expect(tierFor(11).slug).toBe('medio');
+    expect(tierFor(11.5).slug).toBe('longo');
+  });
+  it('offers match only from their start date', () => {
+    expect(offersMatching('2027-09-01', '2028-08-31', DEFAULT_OFFERS).map((o) => o.slug)).toEqual(['ano-letivo']);
+    expect(offersMatching('2027-02-01', '2028-01-31', DEFAULT_OFFERS).map((o) => o.slug)).toEqual(['semestre-2']);
+    expect(offersMatching('2027-09-01', '2028-08-31', DEFAULT_OFFERS, ['semestre-1']).map((o) => o.slug)).toEqual(['semestre-1']);
+    expect(offersMatching('2027-09-01', '2028-01-31', DEFAULT_OFFERS).map((o) => o.slug)).toEqual(['semestre-1']);
+    expect(nextOffer(DEFAULT_OFFERS[0], '2026-12-16')).toEqual({ start: '2027-09-01', end: '2028-08-31' });
+    expect(nextOffer(DEFAULT_OFFERS[2], '2026-12-16')).toEqual({ start: '2027-02-01', end: '2027-07-31' });
+  });
+  it('summer discount not given to a year starting in February', () => {
+    const p = buildPaymentPlan({
+      pricing: { rentType: 'fixed', baseRent: 600 }, cycle: 'monthly', checkIn: '2027-02-01', checkOut: '2028-01-31', today: '2026-12-16',
+      discounts: [{ stayType: 'ano-letivo', months: [7, 8], percent: 50 }, { stayType: 'longo', months: [1,2,3,4,5,6,7,8,9,10,11,12], percent: 5 }],
+    });
+    expect(p.tier).toBe('longo');
+    expect(p.rentTotal).toBe(600 * 12 * 0.95);
   });
 });

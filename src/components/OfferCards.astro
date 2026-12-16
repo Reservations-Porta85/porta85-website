@@ -1,0 +1,40 @@
+---
+import { nextOffer, type StayOffer } from '../lib/pricing';
+import { fmtDate } from '../lib/search';
+import { t, lp, locale, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; offers: StayOffer[]; today: string; selected?: string; compact?: boolean }
+const { lang, offers, today, selected, compact = false } = Astro.props;
+const loc = locale(lang);
+const list = offers.filter((o) => o.active).map((o) => ({ o, ...nextOffer(o, today) }));
+const rooms = lp(lang, '/rooms');
+---
+{list.length > 0 && (compact ? (
+  <div class="offer-chips" aria-label={t(lang, 'offer_shortcut')}>
+    <a href={rooms} class={`chip ${!selected ? 'on' : ''}`}>{t(lang, 'offer_any')}</a>
+    {list.map(({ o }) => <a href={`${rooms}?offer=${o.slug}`} class={`chip ${selected === o.slug ? 'on' : ''}`}>{lang === 'pt' ? o.name_pt : o.name_en}</a>)}
+  </div>
+) : (
+  <div class="offer-cards">
+    {list.map(({ o, start, end }) => (
+      <a class="offer-card" href={`${rooms}?offer=${o.slug}`}>
+        <h3>{lang === 'pt' ? o.name_pt : o.name_en}</h3>
+        <p class="offer-dates">{fmtDate(start, { day: 'numeric', month: 'short', year: 'numeric' }, loc)} – {fmtDate(end, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}</p>
+        <p class="muted">{lang === 'pt' ? o.blurb_pt : o.blurb_en}</p>
+        <span class="offer-cta">{t(lang, 'offer_see')} →</span>
+      </a>
+    ))}
+  </div>
+))}
+<style>
+  .offer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .offer-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--linhas); border-radius: 18px; padding: 22px; text-decoration: none; color: var(--floresta); transition: border-color .15s, transform .15s; }
+  .offer-card:hover { border-color: var(--verde); transform: translateY(-2px); }
+  .offer-card h3 { margin: 0; }
+  .offer-card p { margin: 0; }
+  .offer-dates { font-weight: 700; color: var(--verde-escuro); }
+  .offer-cta { margin-top: auto; padding-top: 8px; font-weight: 700; }
+  .offer-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
+  .chip { padding: .4em 1em; border-radius: 999px; border: 1px solid var(--linhas); background: #fff; color: var(--floresta); text-decoration: none; font-weight: 600; font-size: .9rem; }
+  .chip:hover { border-color: var(--verde); }
+  .chip.on { background: var(--verde); border-color: var(--verde); color: var(--floresta); }
+</style>
