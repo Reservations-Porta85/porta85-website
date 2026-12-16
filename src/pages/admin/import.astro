@@ -57,9 +57,8 @@ if (Astro.request.method === 'POST') {
           const kind = ['room', 'studio', 'apartment'].includes(r.kind) ? r.kind : null;
           const cycle = ['fortnightly', 'monthly', 'daily'].includes(r.cycle) ? r.cycle : null;
           if (r.kind && !kind) { report.errors.push(`${line}: kind deve ser room, studio ou apartment.`); continue; }
-          const stays = (r.stay_types || '').split(/[|,\s]+/).filter((s) => ['semester', 'academic_year', 'flex'].includes(s));
           const upd: Record<string, unknown> = {
-            published: yes(r.publish),
+            ...(r.publish != null && r.publish !== '' ? { published: yes(r.publish) } : {}),
             ...(kind ? { kind } : {}),
             ...(cycle ? { cycle } : {}),
             ...(r.title ? { title_en: r.title } : {}),
@@ -71,14 +70,13 @@ if (Astro.request.method === 'POST') {
             ...(r.balcony ? { balcony: yesNo(r.balcony) } : {}),
             ...(r.bed ? { bed_type: r.bed } : {}),
             ...(r.light_view ? { light_view: r.light_view } : {}),
-            ...(stays.length ? { stay_types: stays } : {}),
             ...(r.featured ? { featured: yes(r.featured) } : {}),
           };
           if (!dryRun) {
             const { error } = await db().from('units').update(upd).eq('id', resolve.get(r.id)!);
             if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
           }
-          report.ok.push(`${line}: ${yes(r.publish) ? 'publicado' : 'não publicado'}`);
+          report.ok.push(`${line}: ${r.publish ? (yes(r.publish) ? 'publicado' : 'não publicado') : 'conteúdo atualizado'}`);
         }
       }
       if (dryRun) report.ok.unshift(`Verificação: ${rows.length} linhas lidas. Nada foi gravado ainda.`);
@@ -129,15 +127,15 @@ if (Astro.request.method === 'POST') {
       <input type="hidden" name="action" value="properties" />
       <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
-      <button class="btn btn-primary">Importar casas</button> <a class="small" href="/templates/properties.csv">Descarregar modelo</a>
+      <button class="btn btn-primary">Importar casas</button> <a class="small" href="/admin/export/properties.csv">Exportar casas atuais (para rever)</a>
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>2. Quartos e estúdios (units.csv)</h3>
-      <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>featured</code>.</p>
+      <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não; se ficar vazio não mexe), <code>kind</code> (room/studio), <code>title</code>, <code>title_pt</code>, <code>description</code>, <code>description_pt</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>featured</code>.</p>
       <input type="hidden" name="action" value="units" />
       <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
-      <button class="btn btn-primary">Importar quartos</button> <a class="small" href="/templates/units.csv">Descarregar modelo</a>
+      <button class="btn btn-primary">Importar quartos</button> <a class="small" href="/admin/export/units.csv">Exportar quartos atuais (para rever)</a>
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>3. Fotos</h3>
