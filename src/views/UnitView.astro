@@ -117,8 +117,8 @@ const here = lp(lang, `/rooms/${u.slug}`);
         {u.property?.lat != null && u.property?.lng != null && (
           <>
             <h2 class="h3">{t(lang, 'location_h')}{u.property.neighbourhood ? ` · ${u.property.neighbourhood}` : ''}</h2>
-            <MapView id="unit-map" points={[{ lat: u.property.lat, lng: u.property.lng }]} mode="area" height={300} lang={lang} />
-            <p class="small muted" style="margin-top:-8px">{t(lang, 'location_p')}</p>
+            <MapView id="unit-map" points={[{ lat: u.property.lat, lng: u.property.lng }]} mode="pin" height={300} lang={lang} />
+            <p class="addr">{u.property.address_public && <strong>{u.property.address_public}</strong>}<a href={`https://www.google.com/maps/search/?api=1&query=${u.property.lat},${u.property.lng}`} target="_blank" rel="noopener">{t(lang, 'open_gmaps')} ↗</a></p>
           </>
         )}
       </article>
@@ -255,6 +255,8 @@ const here = lp(lang, `/rooms/${u.slug}`);
   .stay-types { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .offer-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; margin-bottom: 4px; }
   .offer-quick a { text-decoration: none; }
+  .addr { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -8px; font-size: .95rem; }
+  .addr a { font-weight: 600; color: var(--floresta); }
   .stay-types button { border: 0; cursor: pointer; font-family: inherit; }
   .form-title { margin-top: 24px; }
   .more { margin-bottom: 14px; } .more summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }

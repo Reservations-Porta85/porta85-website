@@ -42,8 +42,10 @@ export interface Property {
   name: string;
   address: string | null;
   description_pt?: string | null;
-  /** Approximate position (rounded to ~100 m on purpose: the exact address is only shared after booking). */
+  /** Map position of the building. */
   lat?: number | null;
+  /** Street and door number for the website (floor / flat removed on purpose). */
+  address_public?: string | null;
   lng?: number | null;
   neighbourhood: string | null;
   building_slug: string | null;
@@ -145,9 +147,10 @@ export async function listUnits(): Promise<Unit[]> {
     const u = mapUnitRow(r);
     const g = geo?.[u.property_id];
     if (u.property && g?.lat != null && g?.lng != null) {
-      u.property.lat = Math.round(g.lat * 1000) / 1000;
-      u.property.lng = Math.round(g.lng * 1000) / 1000;
+      u.property.lat = g.lat;
+      u.property.lng = g.lng;
     }
+    if (u.property) u.property.address_public = publicAddress(u.property.address);
     return u;
   });
 }
@@ -176,6 +179,15 @@ export async function pricingRules(): Promise<{ discounts: DiscountRule[]; admin
     discounts: (d.data ?? []).map((r: any) => ({ stayType: ({ academic_year: 'ano-letivo', semester: 'flex' } as Record<string, string>)[r.stay_type] ?? r.stay_type, months: r.months, percent: Number(r.percent) })),
     adminFees: (a.data ?? []).map((r: any) => ({ months: r.months, amount: Number(r.amount) })),
   };
+}
+
+/** Address without floor or flat (e.g. "Rua X 12, 3º Esq, 1000-001 Lisboa, Portugal" → "Rua X 12, 1000-001 Lisboa"). */
+export function publicAddress(a: string | null | undefined): string | null {
+  if (!a) return null;
+  const floor = /(\d+\s*[ºª°]|\br\/?c\b|\bcave\b|\besq|\bdt[oa]?\b|\bdireit|\bandar\b|\bpiso\b|\bfloor\b|\bapt|\bapartamento\b|\bfra[cç][aã]o\b|\bsala\b)/i;
+  const parts = a.split(',').map((x) => x.replace(/\s+\d+\s*[ºª°].*$/, '').trim())
+    .filter((x) => x && !floor.test(x) && !/^portugal$/i.test(x));
+  return parts.join(', ') || null;
 }
 
 const LEGACY = ['semester', 'academic_year', 'flex'];

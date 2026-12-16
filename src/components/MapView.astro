@@ -1,10 +1,10 @@
 ---
 // OpenStreetMap map (Leaflet). Loads nothing until it is needed:
 // lazy="visible" → when scrolled into view; lazy="open" → when an element with [data-map-open="<id>"] is clicked.
-// Positions are approximate on purpose (rounded to ~100 m); "area" mode draws a circle instead of a pin.
+// mode: markers = price pins (search), pin = one building, area = approximate circle.
 import { t, type Lang } from '../lib/i18n';
 export interface MapPoint { lat: number; lng: number; label?: string; title?: string; html?: string }
-interface Props { id: string; points: MapPoint[]; mode?: 'markers' | 'area'; lazy?: 'visible' | 'open'; height?: number; lang: Lang }
+interface Props { id: string; points: MapPoint[]; mode?: 'markers' | 'area' | 'pin'; lazy?: 'visible' | 'open'; height?: number; lang: Lang }
 const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = Astro.props;
 ---
 {points.length > 0 && (
@@ -33,6 +33,11 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
       const p = pts[0];
       L.circle([p.lat, p.lng], { radius: 250, color: '#2FB97C', weight: 2, fillColor: '#48D597', fillOpacity: 0.25 }).addTo(map);
       map.setView([p.lat, p.lng], 15);
+    } else if (el.dataset.mode === 'pin') {
+      const p = pts[0];
+      const icon = L.divIcon({ className: 'map-drop', html: '<svg width="34" height="44" viewBox="0 0 34 44" aria-hidden="true"><path d="M17 43s15-14.6 15-26A15 15 0 0 0 2 17c0 11.4 15 26 15 26z" fill="#123A2B"/><circle cx="17" cy="17" r="6.5" fill="#48D597"/></svg>', iconSize: [34, 44], iconAnchor: [17, 43] });
+      L.marker([p.lat, p.lng], { icon, title: p.title ?? '' }).addTo(map);
+      map.setView([p.lat, p.lng], 16);
     } else {
       const layer = L.featureGroup();
       for (const p of pts) {
@@ -67,7 +72,7 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
   .map-closed { display: none; }
   .map { border-radius: 20px; overflow: hidden; background: var(--menta); border: 1px solid var(--linhas); display: grid; place-items: center; color: var(--cinza); font-size: .9rem; z-index: 0; }
   .map .leaflet-tile-pane { filter: saturate(.65) brightness(1.03); }
-  .map-pin { background: none; border: 0; }
+  .map-pin, .map-drop { background: none; border: 0; }
   .map-pin span { display: inline-block; transform: translate(-50%, -100%); white-space: nowrap; background: #fff; color: var(--floresta); font: 700 13px/1 'Plus Jakarta Sans', sans-serif; padding: 7px 10px; border-radius: 999px; box-shadow: 0 4px 14px rgba(18,58,43,.25); border: 1.5px solid var(--floresta); }
   .map-pin:hover span, .map-pin:focus span { background: var(--floresta); color: #fff; }
   .map .leaflet-popup-content-wrapper { border-radius: 14px; }

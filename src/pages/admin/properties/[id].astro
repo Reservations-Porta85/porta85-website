@@ -88,7 +88,7 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
       {geo?.lat != null
         ? <>Atual: <strong>{geo.lat}, {geo.lng}</strong> ({geo.manual ? 'definida à mão' : 'calculada a partir da morada'}) · <a href={`https://www.openstreetmap.org/?mlat=${geo.lat}&mlon=${geo.lng}#map=17/${geo.lat}/${geo.lng}`} target="_blank" rel="noopener">ver no mapa ↗</a></>
         : geo ? 'Não foi possível encontrar esta morada. Indica a posição à mão.' : 'Ainda sem posição: é calculada na próxima sincronização com o Vivin (a cada 30 minutos).'}
-      <br />No site aparece só uma zona aproximada (cerca de 250 m), nunca a morada exata.
+      <br />No site aparece o pin do prédio e a morada sem andar nem porta.
     </p>
     <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
       <label class="check"><input type="radio" name="geo_mode" value="keep" checked /> <span>Manter</span></label>
