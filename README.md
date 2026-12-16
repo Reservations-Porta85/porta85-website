@@ -15,7 +15,7 @@ Without Supabase values the site runs on anonymised demo data (src/data-demo.jso
 ## First setup
 1. Supabase: SQL Editor → run supabase/schema.sql. Authentication → Users → Add user (the admin emails listed in the `admins` table).
 2. GitHub → Settings → Secrets and variables → Actions: VIVIN_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM.
-3. Cloudflare Workers: connect this repo; build command `npm run build`; add the same variables as secrets (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM, SITE_URL).
+3. Cloudflare → Workers & Pages → Create application → Import a repository. Build command `npx cf build`, deploy command `npx cf deploy --prebuilt`. Then Settings → Variables and Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, RESEND_API_KEY, MAIL_FROM, SITE_URL (as secrets).
 
 ## Loading the portfolio
 Back office → Importar conteúdos: properties.csv, units.csv, then photos named CODE__01.jpg.
