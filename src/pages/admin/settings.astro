@@ -1,0 +1,51 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db } from '../../lib/data';
+let msg = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const a = String(f.get('action'));
+  if (a === 'settings') {
+    await db().from('settings').upsert([
+      { key: 'notify_email', value: String(f.get('notify_email')).trim() },
+      { key: 'whatsapp', value: String(f.get('whatsapp')).trim() },
+    ]);
+    msg = 'Definições guardadas.';
+  }
+  if (a === 'add_admin') {
+    const email = String(f.get('email')).trim().toLowerCase();
+    await db().from('admins').upsert({ email, name: String(f.get('name') || '') });
+    msg = `${email} pode agora entrar. Cria-lhe a password em Supabase → Authentication → Users (Add user).`;
+  }
+  if (a === 'remove_admin') {
+    const email = String(f.get('email'));
+    if (email !== Astro.locals.admin) { await db().from('admins').delete().eq('email', email); msg = `${email} removido.`; }
+  }
+}
+const { data: s } = await db().from('settings').select('*');
+const get = (k: string) => (s ?? []).find((x: any) => x.key === k)?.value ?? '';
+const { data: admins } = await db().from('admins').select('*').order('email');
+---
+<Admin title="Definições">
+  {msg && <p class="notice">{msg}</p>}
+  <div style="display:grid;gap:20px;max-width:640px">
+    <form method="post" class="panel">
+      <input type="hidden" name="action" value="settings" />
+      <div class="field"><label for="ne">Email para notificações</label><input id="ne" name="notify_email" type="email" value={get('notify_email')} required /></div>
+      <div class="field"><label for="wa">Número de WhatsApp</label><input id="wa" name="whatsapp" value={get('whatsapp')} required /></div>
+      <button class="btn btn-primary">Guardar</button>
+    </form>
+    <div class="panel">
+      <h3>Utilizadores do back office</h3>
+      <table class="tbl" style="margin-bottom:16px">{(admins ?? []).map((a: any) => (
+        <tr><td>{a.email}</td><td>{a.name}</td><td>{a.email !== Astro.locals.admin && <form method="post"><input type="hidden" name="action" value="remove_admin" /><input type="hidden" name="email" value={a.email} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Remover</button></form>}</td></tr>
+      ))}</table>
+      <form method="post" style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end">
+        <input type="hidden" name="action" value="add_admin" />
+        <div><label for="ae">Email</label><input id="ae" name="email" type="email" required /></div>
+        <div><label for="an">Nome</label><input id="an" name="name" /></div>
+        <button class="btn btn-green">Adicionar</button>
+      </form>
+    </div>
+  </div>
+</Admin>

@@ -1,0 +1,144 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db, slugify } from '../../lib/data';
+import { parseCsv, yes, yesNo, numOrNull } from '../../lib/csv';
+
+type Report = { ok: string[]; errors: string[] };
+let report: Report | null = null;
+
+if (Astro.request.method === 'POST') {
+  report = { ok: [], errors: [] };
+  const f = await Astro.request.formData();
+  const action = String(f.get('action'));
+  const dryRun = f.get('apply') !== '1';
+
+  if (action === 'properties' || action === 'units') {
+    const file = f.get('file') as File | null;
+    if (!file || !file.size) report.errors.push('Escolhe um ficheiro CSV.');
+    else {
+      const rows = parseCsv(await file.text());
+      const ids = rows.map((r) => r.id).filter(Boolean);
+      const table = action === 'properties' ? 'properties' : 'units';
+      const { data: existing } = await db().from(table).select('id').in('id', ids.length ? ids : ['-']);
+      const known = new Set((existing ?? []).map((x: any) => x.id));
+      for (const [i, r] of rows.entries()) {
+        const line = `Linha ${i + 2} (${r.id || 'sem id'})`;
+        if (!r.id) { report.errors.push(`${line}: falta o id do Vivin.`); continue; }
+        if (!known.has(r.id)) { report.errors.push(`${line}: não existe no Vivin (ou ainda não sincronizou).`); continue; }
+        if (action === 'properties') {
+          let building_id: string | null = null;
+          if (r.building) {
+            const slug = slugify(r.building);
+            if (!dryRun) {
+              const { data: b } = await db().from('buildings').upsert({
+                slug, name: r.building, address: r.building_address || null, neighbourhood: r.neighbourhood || null,
+                has_elevator: yesNo(r.elevator), ...(r.building_description ? { description_en: r.building_description } : {}),
+              }, { onConflict: 'slug' }).select('id').single();
+              building_id = b?.id ?? null;
+            }
+          }
+          const upd: Record<string, unknown> = {
+            bathrooms_count: numOrNull(r.bathrooms), has_living_room: yesNo(r.living_room),
+            ...(r.description ? { description_en: r.description } : {}),
+            ...(r.description_pt ? { description_pt: r.description_pt } : {}),
+          };
+          if (!dryRun) {
+            const { error } = await db().from('properties').update({ ...upd, ...(building_id ? { building_id } : {}) }).eq('id', r.id);
+            if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
+          }
+          report.ok.push(`${line}: ${r.building ? 'edifício ' + r.building : 'ok'}`);
+        } else {
+          const kind = ['room', 'studio', 'apartment'].includes(r.kind) ? r.kind : null;
+          const cycle = ['fortnightly', 'monthly', 'daily'].includes(r.cycle) ? r.cycle : null;
+          if (r.kind && !kind) { report.errors.push(`${line}: kind deve ser room, studio ou apartment.`); continue; }
+          const stays = (r.stay_types || '').split(/[|,\s]+/).filter((s) => ['semester', 'academic_year', 'flex'].includes(s));
+          const upd: Record<string, unknown> = {
+            published: yes(r.publish),
+            ...(kind ? { kind } : {}),
+            ...(cycle ? { cycle } : {}),
+            ...(r.title ? { title_en: r.title, slug: slugify(`${r.title}-${r.id}`) } : {}),
+            ...(r.title_pt ? { title_pt: r.title_pt } : {}),
+            ...(r.description ? { description_en: r.description } : {}),
+            ...(r.description_pt ? { description_pt: r.description_pt } : {}),
+            ...(r.private_bathroom ? { private_bathroom: yesNo(r.private_bathroom) } : {}),
+            ...(r.size_m2 ? { size_m2: numOrNull(r.size_m2) } : {}),
+            ...(r.balcony ? { balcony: yesNo(r.balcony) } : {}),
+            ...(r.bed ? { bed_type: r.bed } : {}),
+            ...(r.light_view ? { light_view: r.light_view } : {}),
+            ...(stays.length ? { stay_types: stays } : {}),
+            ...(r.featured ? { featured: yes(r.featured) } : {}),
+          };
+          if (!dryRun) {
+            const { error } = await db().from('units').update(upd).eq('id', r.id);
+            if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
+          }
+          report.ok.push(`${line}: ${yes(r.publish) ? 'publicado' : 'não publicado'}`);
+        }
+      }
+      if (dryRun) report.ok.unshift(`Verificação: ${rows.length} linhas lidas. Nada foi gravado ainda.`);
+    }
+  }
+
+  if (action === 'photos') {
+    const files = (f.getAll('photos') as File[]).filter((x) => x && x.size);
+    // file name: <code>__<n>.<ext> or <code>_<n>.jpg where <code> is the unit or property id (e.g. ABR15_1_3__01.jpg)
+    const byCode = new Map<string, File[]>();
+    for (const file of files) {
+      const base = file.name.replace(/\.[a-z0-9]+$/i, '');
+      const code = base.includes('__') ? base.split('__')[0] : String(f.get('code') || '');
+      if (!code) { report.errors.push(`${file.name}: não sei a que unit pertence (usa CODIGO__01.jpg).`); continue; }
+      byCode.set(code, [...(byCode.get(code) ?? []), file]);
+    }
+    for (const [code, list] of byCode) {
+      list.sort((a, b) => a.name.localeCompare(b.name));
+      const isUnit = (await db().from('units').select('id').eq('id', code).maybeSingle()).data;
+      const isProp = !isUnit && (await db().from('properties').select('id').eq('id', code).maybeSingle()).data;
+      if (!isUnit && !isProp) { report.errors.push(`${code}: não existe no Vivin.`); continue; }
+      const urls: string[] = [];
+      for (const file of list) {
+        const path = `${code}/${file.name.toLowerCase().replace(/[^a-z0-9._-]/g, '-')}`;
+        const { error } = await db().storage.from('photos').upload(path, await file.arrayBuffer(), { contentType: file.type || 'image/jpeg', upsert: true });
+        if (error) { report.errors.push(`${file.name}: ${error.message}`); continue; }
+        urls.push(db().storage.from('photos').getPublicUrl(path).data.publicUrl);
+      }
+      if (urls.length) {
+        await db().from(isUnit ? 'units' : 'properties').update({ photos: urls }).eq('id', code);
+        report.ok.push(`${code}: ${urls.length} fotos`);
+      }
+    }
+  }
+}
+---
+<Admin title="Importar conteúdos">
+  {report && (
+    <div class="panel" style="margin-bottom:20px">
+      {report.errors.length > 0 && <><h3 class="error-text">{report.errors.length} erro(s)</h3><ul class="small">{report.errors.map((e) => <li>{e}</li>)}</ul></>}
+      <h3>{report.ok.length} ok</h3><ul class="small">{report.ok.slice(0, 60).map((e) => <li>{e}</li>)}</ul>
+    </div>
+  )}
+  <div style="display:grid;gap:20px;max-width:760px">
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <h3>1. Casas e edifícios (properties.csv)</h3>
+      <p class="small muted">Colunas: <code>id</code> (property do Vivin), <code>building</code>, <code>building_address</code>, <code>neighbourhood</code>, <code>elevator</code>, <code>bathrooms</code>, <code>living_room</code>, <code>description</code>, <code>building_description</code>. Várias properties com o mesmo <code>building</code> ficam agrupadas.</p>
+      <input type="hidden" name="action" value="properties" />
+      <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
+      <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
+      <button class="btn btn-primary">Importar casas</button> <a class="small" href="/templates/properties.csv">Descarregar modelo</a>
+    </form>
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <h3>2. Quartos e estúdios (units.csv)</h3>
+      <p class="small muted">Colunas: <code>id</code> (externalId do Vivin), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>stay_types</code> (semester|academic_year|flex), <code>featured</code>.</p>
+      <input type="hidden" name="action" value="units" />
+      <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
+      <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
+      <button class="btn btn-primary">Importar quartos</button> <a class="small" href="/templates/units.csv">Descarregar modelo</a>
+    </form>
+    <form method="post" enctype="multipart/form-data" class="panel">
+      <h3>3. Fotos</h3>
+      <p class="small muted">Nome de cada ficheiro: <code>CODIGO__01.jpg</code>, <code>CODIGO__02.jpg</code>… em que CODIGO é a unit (ex. <code>ABR15_1_3</code>) ou a casa (ex. <code>ABR15_1</code>, para as zonas comuns). A ordem segue o número. Até ~20 fotos por envio. Fotos novas de um código substituem as anteriores.</p>
+      <input type="hidden" name="action" value="photos" />
+      <div class="field"><input type="file" name="photos" accept="image/*" multiple required /></div>
+      <button class="btn btn-primary">Enviar fotos</button>
+    </form>
+  </div>
+</Admin>

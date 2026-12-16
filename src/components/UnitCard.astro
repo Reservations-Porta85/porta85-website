@@ -1,0 +1,29 @@
+---
+import type { Result } from '../lib/search';
+import { fmtDate, eur, isNow } from '../lib/search';
+interface Props { r: Result; query?: string }
+const { r, query = '' } = Astro.props;
+const u = r.unit;
+const photo = u.photos?.[0] ?? u.property?.photos?.[0];
+const href = `/rooms/${u.slug}${query}`;
+const label = r.near || !isNow(r.moveIn) ? `Available from ${fmtDate(r.moveIn, { day: 'numeric', month: 'short' })}` : 'Available now';
+const feats = [
+  u.kind === 'studio' ? 'Studio' : 'Private room',
+  u.private_bathroom ? 'Private bathroom' : null,
+  u.size_m2 ? `${u.size_m2} m²` : null,
+  u.balcony ? 'Balcony' : null,
+  u.capacity > 1 ? `Up to ${u.capacity} people` : null,
+].filter(Boolean);
+---
+<a class="card" href={href}>
+  <div class="card-img" style={photo ? `background-image:url('${photo}')` : ''}>
+    {!photo && <div class="placeholder-photo"><img src="/brand/logo-mono-forest.svg" alt="" /></div>}
+    <span class={`tag ${isNow(r.moveIn) && !r.near ? '' : 'sol'}`}>{label}</span>
+  </div>
+  <div class="card-body">
+    <div class="card-title">{u.title}</div>
+    <div class="card-meta">{u.property?.neighbourhood ?? 'Lisbon'}{u.property?.rooms_count && u.kind === 'room' ? ` · ${u.property.rooms_count}-bedroom home` : ''}</div>
+    <div class="card-feats">{feats.map((f) => <span class="tag light">{f}</span>)}</div>
+    <div class="card-price">{r.priceIsFrom ? <small>from </small> : <small>avg. </small>}{eur(r.price)}<small> / month · bills included</small></div>
+  </div>
+</a>

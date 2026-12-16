@@ -1,0 +1,80 @@
+import type { APIRoute } from 'astro';
+import { SITE_URL } from 'astro:env/server';
+import { db, hasDb, getUnit, listUnits, pricingOf, pricingRules, getSetting, todayISO } from '../../lib/data';
+import { buildPaymentPlan, contractDates, isFree, type StayType } from '../../lib/pricing';
+import { sendMail, planHtml, wrap, esc } from '../../lib/mail';
+import { fmtDate } from '../../lib/search';
+
+export const POST: APIRoute = async ({ request, redirect, url }) => {
+  const f = await request.formData();
+  const get = (k: string) => String(f.get(k) ?? '').trim();
+  const back = get('return').startsWith('/') ? get('return') : '/';
+  const fail = (msg: string) => {
+    const q = new URLSearchParams({ error: msg });
+    for (const k of ['in', 'out', 'persons', 'stay']) if (get(k)) q.set(k, get(k));
+    return redirect(`${back}?${q}#book`, 303);
+  };
+
+  if (get('website')) return redirect(`${back}?sent=1`, 303); // honeypot: pretend success
+  const kind = get('kind') === 'contact' ? 'contact' : 'booking';
+  const name = get('name').slice(0, 120);
+  const email = get('email').slice(0, 200);
+  if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Please enter your name and a valid email.');
+  if (get('consent') !== '1') return fail('Please accept the privacy policy so we can reply.');
+
+  const base = SITE_URL || url.origin;
+  let unit = null as Awaited<ReturnType<typeof getUnit>>;
+  let plan = null as ReturnType<typeof buildPaymentPlan> | null;
+  const checkIn = get('in'), checkOut = get('out');
+  const persons = Math.max(1, Number(get('persons') || 1));
+  const stay = (get('stay') || 'flex') as StayType;
+
+  if (kind === 'booking') {
+    const units = await listUnits();
+    unit = units.find((u) => u.id === get('unit')) ?? null;
+    if (!unit) return fail('This room is no longer available. Please choose another one.');
+    if (!checkIn || !checkOut || checkOut <= checkIn) return fail('Please choose your move-in and move-out dates.');
+    const c = contractDates(checkIn, checkOut, unit.cycle);
+    if (!isFree(unit.blocks, c.start, c.end)) return fail('Sorry, these dates were just booked. Please pick other dates.');
+    const rules = await pricingRules();
+    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, stayType: stay, discounts: rules.discounts, adminFeeRules: rules.adminFees });
+  }
+
+  const row = {
+    kind, unit_id: unit?.id ?? null, name, email,
+    whatsapp: get('whatsapp') || null, check_in: checkIn || null, check_out: checkOut || null,
+    stay_type: kind === 'booking' ? stay : null, persons: kind === 'booking' ? persons : null,
+    profile: get('profile') || null, organisation: get('organisation') || null, heard_from: get('heard') || null,
+    message: get('message').slice(0, 4000) || null, consent: true, plan,
+    utm: Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].map((k) => [k, new URL(request.headers.get('referer') || base).searchParams.get(k)]).filter(([, v]) => v)),
+  };
+
+  let leadId = 'demo';
+  if (hasDb()) {
+    const { data, error } = await db().from('leads').insert(row).select('id').single();
+    if (error) { console.error(error); return fail('Something went wrong. Please try again or write to us on WhatsApp.'); }
+    leadId = data.id;
+    await db().from('lead_events').insert({ lead_id: leadId, actor: 'website', event: 'created' });
+  } else {
+    console.log('[lead:demo]', row);
+  }
+
+  const notify = await getSetting('notify_email', 'reservations@porta85.com');
+  const adminLink = `${base}/admin/leads/${leadId}`;
+  if (kind === 'booking' && unit && plan) {
+    const subject = `[Novo pedido] ${unit.id} · ${fmtDate(checkIn)} → ${fmtDate(checkOut)} · ${name}`;
+    const details = `<p><strong>${esc(name)}</strong> · ${esc(email)}${row.whatsapp ? ' · ' + esc(row.whatsapp) : ''}</p>
+<p>${esc(unit.title)} (${unit.id}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay)}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
+${row.message ? `<p>Mensagem: ${esc(row.message)}</p>` : ''}${planHtml(plan)}<p><a href="${adminLink}">Abrir no back office</a></p>`;
+    await sendMail({ to: notify, subject, html: wrap(details), replyTo: email });
+    await sendMail({
+      to: email,
+      subject: `We've received your request – ${unit.title}`,
+      html: wrap(`<p>Hi ${esc(name.split(' ')[0])},</p><p>Thank you for your request for <strong>${esc(unit.title)}</strong>. Here is a summary. We'll get back to you within 24 working hours.</p>${planHtml(plan)}<p>This is a request, not a booking yet: nothing to pay now. If you have any question, just reply to this email or write to us on WhatsApp.</p><p>See you soon,<br>The Porta 85 team</p>`),
+      replyTo: notify,
+    });
+  } else {
+    await sendMail({ to: notify, subject: `[Contacto] ${name}`, html: wrap(`<p><strong>${esc(name)}</strong> · ${esc(email)}</p><p>${esc(row.message)}</p><p><a href="${adminLink}">Abrir no back office</a></p>`), replyTo: email });
+  }
+  return redirect(`${back}?sent=1${kind === 'booking' ? '#book' : ''}`, 303);
+};

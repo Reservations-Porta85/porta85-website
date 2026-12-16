@@ -1,0 +1,62 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db } from '../../lib/data';
+const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const a = String(f.get('action'));
+  const months = f.getAll('months').map(Number).filter(Boolean);
+  if (a === 'add_discount' && months.length) await db().from('discount_rules').insert({ name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')) });
+  if (a === 'toggle_discount') await db().from('discount_rules').update({ active: f.get('active') === '1' }).eq('id', String(f.get('id')));
+  if (a === 'delete_discount') await db().from('discount_rules').delete().eq('id', String(f.get('id')));
+  if (a === 'add_fee' && months.length) await db().from('admin_fee_rules').insert({ months, amount: Number(f.get('amount')) });
+  if (a === 'delete_fee') await db().from('admin_fee_rules').delete().eq('id', String(f.get('id')));
+  return Astro.redirect('/admin/pricing', 303);
+}
+const { data: discounts } = await db().from('discount_rules').select('*').order('created_at');
+const { data: fees } = await db().from('admin_fee_rules').select('*').order('created_at');
+const stayName: Record<string, string> = { any: 'Todos', semester: 'Semestre', academic_year: 'Ano letivo', flex: 'Flex' };
+const monthsPicker = (name = 'months') => MONTHS.map((m, i) => `<label class="checkbox" style="display:inline-flex;margin-right:8px"><input type="checkbox" name="${name}" value="${i + 1}"> ${m}</label>`).join('');
+---
+<Admin title="Regras de preço">
+  <p class="muted">Por defeito, o site mostra sempre o preço do Vivin. Estas regras aplicam-se por cima, e o pedido fica registado com os valores finais.</p>
+  <div style="display:grid;gap:20px;max-width:860px">
+    <div class="panel">
+      <h3>Descontos</h3>
+      <table class="tbl" style="margin-bottom:16px">
+        <tr><th>Nome</th><th>Tipo de estadia</th><th>Meses</th><th>%</th><th></th></tr>
+        {(discounts ?? []).map((d: any) => (
+          <tr><td>{d.name}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
+            <td style="display:flex;gap:6px">
+              <form method="post"><input type="hidden" name="action" value="toggle_discount" /><input type="hidden" name="id" value={d.id} /><input type="hidden" name="active" value={d.active ? '0' : '1'} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{d.active ? 'Desativar' : 'Ativar'}</button></form>
+              <form method="post"><input type="hidden" name="action" value="delete_discount" /><input type="hidden" name="id" value={d.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form>
+            </td></tr>
+        ))}
+        {!discounts?.length && <tr><td colspan="5" class="muted">Sem descontos.</td></tr>}
+      </table>
+      <form method="post">
+        <input type="hidden" name="action" value="add_discount" />
+        <div style="display:grid;grid-template-columns:1fr 1fr 120px;gap:8px">
+          <div><label>Nome</label><input name="name" placeholder="Ano letivo – verão" required /></div>
+          <div><label>Tipo de estadia</label><select name="stay_type">{Object.entries(stayName).map(([v, l]) => <option value={v}>{l}</option>)}</select></div>
+          <div><label>Desconto %</label><input name="percent" type="number" min="1" max="100" required /></div>
+        </div>
+        <p style="margin:10px 0" set:html={monthsPicker()} />
+        <button class="btn btn-primary">Adicionar desconto</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h3>Taxa administrativa por mês de entrada</h3>
+      <p class="small muted">Nos meses sem regra aplica-se €150.</p>
+      <table class="tbl" style="margin-bottom:16px">{(fees ?? []).map((r: any) => (
+        <tr><td>{r.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>€{r.amount}</td><td><form method="post"><input type="hidden" name="action" value="delete_fee" /><input type="hidden" name="id" value={r.id} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">Apagar</button></form></td></tr>
+      ))}</table>
+      <form method="post">
+        <input type="hidden" name="action" value="add_fee" />
+        <div style="max-width:160px"><label>Valor €</label><input name="amount" type="number" min="0" required /></div>
+        <p style="margin:10px 0" set:html={monthsPicker()} />
+        <button class="btn btn-primary">Adicionar regra</button>
+      </form>
+    </div>
+  </div>
+</Admin>

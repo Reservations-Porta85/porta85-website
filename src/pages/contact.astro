@@ -1,0 +1,40 @@
+---
+import Base from '../layouts/Base.astro';
+import { getSetting } from '../lib/data';
+const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
+const sent = Astro.url.searchParams.get('sent') === '1';
+const error = Astro.url.searchParams.get('error');
+---
+<Base title="Contact" description="Talk to the Porta 85 team in Lisbon by email, WhatsApp or the contact form. We reply within 24 working hours.">
+  <section class="section">
+    <div class="wrap contact">
+      <div>
+        <p class="eyebrow">Contact</p>
+        <h1>We're happy to help.</h1>
+        <p class="muted">We reply within 24 working hours. For a specific room, the quickest way is the request form on the room's page.</p>
+        <p><strong>Email</strong><br /><a href="mailto:reservations@porta85.com">reservations@porta85.com</a></p>
+        <p><strong>WhatsApp</strong><br /><a href={`https://wa.me/${whatsapp}`} rel="noopener">+{whatsapp.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4')}</a></p>
+      </div>
+      <div class="panel">
+        {sent ? <div class="notice"><h3>Message sent. Thank you!</h3><p>We'll get back to you soon.</p></div> : (
+          <form method="post" action="/api/lead">
+            <input type="hidden" name="kind" value="contact" />
+            <input type="hidden" name="return" value="/contact" />
+            {error && <p class="notice error">{error}</p>}
+            <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+            <div class="field"><label for="c-name">Name</label><input id="c-name" name="name" required autocomplete="name" /></div>
+            <div class="field"><label for="c-email">Email</label><input id="c-email" name="email" type="email" required autocomplete="email" /></div>
+            <div class="field"><label for="c-msg">Message</label><textarea id="c-msg" name="message" required></textarea></div>
+            <label class="checkbox"><input type="checkbox" name="consent" value="1" required /> <span>I agree that Porta 85 uses my details to reply, as described in the <a href="/legal/privacy" target="_blank">privacy policy</a>.</span></label>
+            <button class="btn btn-primary btn-block" type="submit">Send message</button>
+          </form>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .contact { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 860px) { .contact { grid-template-columns: 1fr; } }
+</style>

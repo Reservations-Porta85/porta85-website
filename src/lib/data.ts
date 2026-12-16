@@ -1,0 +1,210 @@
+// Data access. Uses Supabase when configured; otherwise anonymised demo data (local preview only).
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } from 'astro:env/server';
+import demo from '../data-demo.json';
+import type { Cycle, StayType, DiscountRule, AdminFeeRule, UnitPricing } from './pricing';
+import { nextFreeDate } from './pricing';
+
+export interface Unit {
+  id: string;
+  property_id: string;
+  kind: 'room' | 'studio' | 'apartment';
+  slug: string;
+  title: string;
+  description: string;
+  capacity: number;
+  size_m2: number | null;
+  private_bathroom: boolean | null;
+  balcony: boolean | null;
+  bed_type: string | null;
+  light_view: string | null;
+  cycle: Cycle;
+  stay_types: StayType[];
+  photos: string[];
+  rent_type: 'fixed' | 'variable';
+  base_rent: number;
+  rent_by_month: Record<number, number> | null;
+  extra_per_tenant: number | null;
+  deposit: number | null;
+  min_stay_months: number | null;
+  available_from: string | null;
+  blocks: { from: string; to: string }[];
+  property?: Property;
+}
+export interface Property {
+  id: string;
+  name: string;
+  address: string | null;
+  neighbourhood: string | null;
+  building_slug: string | null;
+  building_name: string | null;
+  rooms_count: number | null;
+  bathrooms_count: number | null;
+  has_living_room: boolean | null;
+  has_elevator: boolean | null;
+  description: string;
+  photos: string[];
+}
+
+let _db: SupabaseClient | null = null;
+export const hasDb = () => Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+export function db(): SupabaseClient {
+  if (!hasDb()) throw new Error('Supabase not configured');
+  if (!_db) _db = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  return _db;
+}
+
+export const todayISO = () => new Date().toISOString().slice(0, 10);
+
+export function slugify(s: string) {
+  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+}
+
+export function pricingOf(u: Unit): UnitPricing {
+  return {
+    rentType: u.rent_type,
+    baseRent: Number(u.base_rent ?? 0),
+    rentByMonth: u.rent_by_month,
+    extraPerTenant: u.extra_per_tenant ?? 0,
+    deposit: u.deposit,
+    minStayMonths: u.min_stay_months ?? 1,
+  };
+}
+
+/** Next possible move-in for a unit (today or later). */
+export function nextMoveIn(u: Unit, from = todayISO()): string | null {
+  const start = u.available_from && u.available_from > from ? u.available_from : from;
+  return nextFreeDate(u.blocks ?? [], start);
+}
+
+// ---------------- demo backend ----------------
+function demoData() {
+  const d = demo as any;
+  const streetOf = new Map<string, string>();
+  for (const b of d.buildings) for (const p of b.properties) streetOf.set(p, b.street);
+  const properties: Property[] = d.properties.map((p: any) => {
+    const street = streetOf.get(p.id) ?? p.address;
+    return {
+      id: p.id,
+      name: `${street}${p.floor ? ', ' + p.floor : ''}`,
+      address: p.address,
+      neighbourhood: 'Lisbon',
+      building_slug: slugify(street),
+      building_name: street,
+      rooms_count: d.units.filter((u: any) => u.property_id === p.id).length,
+      bathrooms_count: null,
+      has_living_room: null,
+      has_elevator: null,
+      description: '',
+      photos: [],
+    };
+  });
+  const pmap = new Map(properties.map((p) => [p.id, p]));
+  const units: Unit[] = d.units.map((u: any, i: number) => {
+    const p = pmap.get(u.property_id)!;
+    const n = u.id.split('_').pop();
+    const title = u.kind === 'studio' ? `Studio ${n} · ${p.building_name}` : `Room ${n} · ${p.building_name}`;
+    return {
+      id: u.id, property_id: u.property_id, kind: u.kind, slug: slugify(`${u.kind}-${u.id}`), title,
+      description: '', capacity: u.capacity, size_m2: null, private_bathroom: u.kind === 'studio' ? true : null,
+      balcony: null, bed_type: null, light_view: null, cycle: 'fortnightly', stay_types: ['semester', 'flex'],
+      photos: [], rent_type: 'fixed', base_rent: u.base_rent, rent_by_month: null, extra_per_tenant: u.capacity > 1 ? 100 : 0,
+      deposit: null, min_stay_months: 1, available_from: u.available_from, blocks: u.blocks, property: p,
+    } as Unit;
+  });
+  return { properties, units };
+}
+
+// ---------------- public API ----------------
+export async function listUnits(): Promise<Unit[]> {
+  if (!hasDb()) return demoData().units;
+  const { data, error } = await db()
+    .from('units')
+    .select('*, property:properties(*, building:buildings(*))')
+    .eq('published', true);
+  if (error) throw error;
+  return (data ?? []).map(mapUnitRow);
+}
+
+export async function getUnit(slug: string): Promise<Unit | null> {
+  if (!hasDb()) return demoData().units.find((u) => u.slug === slug || u.id === slug) ?? null;
+  const { data } = await db()
+    .from('units')
+    .select('*, property:properties(*, building:buildings(*))')
+    .or(`slug.eq.${slug},id.eq.${slug}`)
+    .eq('published', true)
+    .maybeSingle();
+  return data ? mapUnitRow(data) : null;
+}
+
+export async function getHome(slug: string): Promise<{ name: string; properties: Property[]; units: Unit[] } | null> {
+  const all = await listUnits();
+  const units = all.filter((u) => u.property?.building_slug === slug || u.property_id === slug);
+  if (!units.length) return null;
+  const props = [...new Map(units.map((u) => [u.property_id, u.property!])).values()];
+  return { name: props[0].building_name ?? props[0].name, properties: props, units };
+}
+
+export async function pricingRules(): Promise<{ discounts: DiscountRule[]; adminFees: AdminFeeRule[] }> {
+  if (!hasDb()) return { discounts: [], adminFees: [{ months: [9], amount: 250 }] };
+  const [d, a] = await Promise.all([
+    db().from('discount_rules').select('*').eq('active', true),
+    db().from('admin_fee_rules').select('*'),
+  ]);
+  return {
+    discounts: (d.data ?? []).map((r: any) => ({ stayType: r.stay_type, months: r.months, percent: Number(r.percent) })),
+    adminFees: (a.data ?? []).map((r: any) => ({ months: r.months, amount: Number(r.amount) })),
+  };
+}
+
+export async function getSetting<T = string>(key: string, fallback: T): Promise<T> {
+  if (!hasDb()) return fallback;
+  const { data } = await db().from('settings').select('value').eq('key', key).maybeSingle();
+  return (data?.value as T) ?? fallback;
+}
+
+export async function listFaqs(lang = 'en') {
+  if (!hasDb()) return DEFAULT_FAQS;
+  const { data } = await db().from('faqs').select('*').eq('lang', lang).order('position');
+  return data?.length ? data : DEFAULT_FAQS;
+}
+
+function mapUnitRow(r: any): Unit {
+  const p = r.property ?? {};
+  const b = p.building ?? null;
+  const property: Property = {
+    id: p.id,
+    name: p.name,
+    address: p.address,
+    neighbourhood: b?.neighbourhood ?? null,
+    building_slug: b?.slug ?? slugify(p.id),
+    building_name: b?.name ?? p.name,
+    rooms_count: p.rooms_count,
+    bathrooms_count: p.bathrooms_count,
+    has_living_room: p.has_living_room,
+    has_elevator: b?.has_elevator ?? null,
+    description: p.description_en ?? b?.description_en ?? '',
+    photos: [...(b?.photos ?? []), ...(p.photos ?? [])],
+  };
+  return {
+    id: r.id, property_id: r.property_id, kind: r.kind, slug: r.slug ?? slugify(r.id),
+    title: r.title_en ?? r.id, description: r.description_en ?? '', capacity: r.capacity ?? 1,
+    size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type,
+    light_view: r.light_view, cycle: r.cycle, stay_types: r.stay_types ?? ['semester', 'flex'],
+    photos: r.photos ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
+    rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,
+    min_stay_months: r.min_stay_months, available_from: r.available_from, blocks: r.blocks ?? [], property,
+  };
+}
+
+export const DEFAULT_FAQS = [
+  { question: "What's included in the rent?", answer: 'Water, electricity and gas up to €40 per month, unlimited internet, weekly cleaning of the shared areas, building fees, and a set of bed linen and towels. Every room also has a desk and a chair.' },
+  { question: 'What happens if bills go over €40?', answer: "If a house's utilities go over the included amount, the extra is split equally between the rooms of the house (for studios, between the studios on the same floor). We share the bills with you so you can see exactly what was used." },
+  { question: 'Is there a deposit?', answer: "Yes, a deposit of one month's rent. It is returned at the end of your stay, after the room is checked and any outstanding amounts are settled." },
+  { question: 'What is the admin fee?', answer: 'A one-off fee per booking that covers contract preparation and check-in. If you extend your contract, you will not pay it again.' },
+  { question: 'Why are my contract dates different from my move-in dates?', answer: 'Contracts follow fixed periods (usually from the 1st or the 16th of the month). You can move in on any day, and you always see the exact contract dates and amounts before you send a request.' },
+  { question: 'Can I visit before booking?', answer: 'Visits are possible on request. Send us a booking request or a message and we will do our best to arrange one.' },
+  { question: 'Can I leave earlier?', answer: 'Yes, after one third of your contract has passed, with 60 days of notice.' },
+  { question: 'Is it safe to book directly with Porta 85?', answer: 'Yes. Porta 85 is a Lisbon company (GLC85 Consulting, Unipessoal Lda). You only pay after we confirm your booking, through our tenant portal, and you sign a proper rental contract.' },
+  { question: 'Do I need to create an account?', answer: 'No. Just send a request. Once your booking is confirmed, you get access to our tenant portal for your contract and payments.' },
+];

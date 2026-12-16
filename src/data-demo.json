@@ -1,0 +1,2367 @@
+{
+ "properties": [
+  {
+   "id": "ABR15_1",
+   "address": "Rua Margarida de Abreu 15, 1900-314 Lisboa",
+   "floor": "1",
+   "tag": "Individual Studios"
+  },
+  {
+   "id": "ABR15_2",
+   "address": "Rua Margarida de Abreu 15, 1900-314 Lisboa",
+   "floor": "2",
+   "tag": "Individual Studios"
+  },
+  {
+   "id": "ABR15_3",
+   "address": "Rua Margarida de Abreu 15, 1900-314 Lisboa",
+   "floor": "3",
+   "tag": "Individual Studios"
+  },
+  {
+   "id": "ALF1_1D",
+   "address": "Rua Alferes Barrilaro Ruas 1, 1800-006 Lisboa",
+   "floor": "1D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "BAR9_1",
+   "address": "Rua Almirante Barroso 9, 1000-012 Lisboa",
+   "floor": "1",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "EMI9_1F",
+   "address": "Largo Manuel Emídio da Silva 9, 1500-298 Lisboa",
+   "floor": "1F",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "EST165_3",
+   "address": "Rua de Dona Estefânia 165, 1000-154 Lisboa",
+   "floor": "3",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "EST165_4",
+   "address": "Rua de Dona Estefânia 165, 1000-154 Lisboa",
+   "floor": "4",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "EST165_5",
+   "address": "Rua de Dona Estefânia 165, 1000-154 Lisboa",
+   "floor": "5",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "LCV2_6D",
+   "address": "Largo Casal Vistoso 2, 1900-142 Lisboa",
+   "floor": "6D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "LOU77_2D",
+   "address": "Avenida Duque de Loulé 77, 1050-088 Lisboa",
+   "floor": "2D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "LOU77_2E",
+   "address": "Avenida Duque de Loulé 77, 1050-088 Lisboa",
+   "floor": "2E",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "RED5_3D",
+   "address": "Rua Alves Redol 5, 1000-029 Lisboa",
+   "floor": "3D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAB151_1E",
+   "address": "Rua Barão de Sabrosa 151, 1900-088 Lisboa",
+   "floor": "1E",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAB151_2D",
+   "address": "Rua Barão de Sabrosa 151, 1900-088 Lisboa",
+   "floor": "2D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAB151_2E",
+   "address": "Rua Barão de Sabrosa 151, 1900-088 Lisboa",
+   "floor": "2E",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAB151_3D",
+   "address": "Rua Barão de Sabrosa 151, 1900-088 Lisboa",
+   "floor": "3D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAO121",
+   "address": "Rua dos Poiais de São Bento 121, 1200-337 Lisboa",
+   "floor": null,
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAU6_0D",
+   "address": "Escadinhas da Saúde 6, 1100-341 Lisboa",
+   "floor": "0D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SAU6_2E",
+   "address": "Escadinhas da Saúde 6, 1100-341 Lisboa",
+   "floor": "2E",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "SIL147_1E",
+   "address": "Rua Silva Carvalho 147, 1250-248 Lisboa",
+   "floor": "1E",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "VIE28_1D",
+   "address": "Rua Padre António Vieira 28, 1070-085 Lisboa",
+   "floor": "1D",
+   "tag": "Individual Rooms"
+  },
+  {
+   "id": "XXI20_5E",
+   "address": "Avenida João XXI 20, 1000-300 Lisboa",
+   "floor": "5E",
+   "tag": "Individual Rooms"
+  }
+ ],
+ "units": [
+  {
+   "id": "ABR15_1_1",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2028-01-31",
+   "blocks": [
+    {
+     "from": "2026-12-14",
+     "to": "2028-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_2",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2027-12-31",
+   "blocks": [
+    {
+     "from": "2025-07-03",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_3",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2028-08-31",
+   "blocks": [
+    {
+     "from": "2024-06-17",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_4",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2027-12-31",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_5",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2027-12-31",
+   "blocks": [
+    {
+     "from": "2024-07-02",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_6",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "fixed",
+   "base_rent": 1190,
+   "available_from": "2027-06-15",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_7",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1100,
+   "available_from": "2027-05-15",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2027-05-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_8",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1050,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "ABR15_1_9",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1050,
+   "available_from": "2027-12-31",
+   "blocks": [
+    {
+     "from": "2025-12-02",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_1_10",
+   "property_id": "ABR15_1",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1100,
+   "available_from": "2026-12-21",
+   "blocks": [
+    {
+     "from": "2026-09-16",
+     "to": "2026-12-21",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_1",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2026-12-20",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2026-12-20",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_2",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2026-12-19",
+   "blocks": [
+    {
+     "from": "2026-11-16",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_3",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2027-09-30",
+   "blocks": [
+    {
+     "from": "2026-12-01",
+     "to": "2027-09-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_4",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-03-02",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_5",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2027-01-02",
+   "blocks": [
+    {
+     "from": "2024-02-26",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_6",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_7",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1183,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-12-14",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_2_8",
+   "property_id": "ABR15_2",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1195,
+   "available_from": "2027-07-31",
+   "blocks": [
+    {
+     "from": "2025-11-02",
+     "to": "2027-07-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_1",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "ABR15_3_2",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2027-09-21",
+   "blocks": [
+    {
+     "from": "2026-09-21",
+     "to": "2027-09-21",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_3",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "ABR15_3_4",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2027-07-08",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2026-12-27",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_5",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-12-01",
+     "to": "2027-05-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_6",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-07-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_7",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1110,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-02",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ABR15_3_8",
+   "property_id": "ABR15_3",
+   "kind": "studio",
+   "capacity": 2,
+   "rent_type": "variable",
+   "base_rent": 1170,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "ALF1_1D_1",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 560,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-07-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ALF1_1D_2",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 560,
+   "available_from": "2027-04-30",
+   "blocks": [
+    {
+     "from": "2026-05-29",
+     "to": "2027-04-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ALF1_1D_3",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 560,
+   "available_from": "2027-06-20",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-02-16",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ALF1_1D_4",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 560,
+   "available_from": "2027-11-30",
+   "blocks": [
+    {
+     "from": "2026-12-01",
+     "to": "2027-11-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ALF1_1D_5",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 560,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "ALF1_1D_6",
+   "property_id": "ALF1_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 470,
+   "available_from": "2027-02-20",
+   "blocks": [
+    {
+     "from": "2026-09-08",
+     "to": "2027-01-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_1",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 670,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_2",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 600,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-08-26",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_3",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 610,
+   "available_from": "2027-07-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_4",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-02-22",
+   "blocks": [
+    {
+     "from": "2026-02-20",
+     "to": "2027-02-22",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_5",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 650,
+   "available_from": "2028-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_6",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-10-16",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_7",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 640,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-26",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_8",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 660,
+   "available_from": "2027-02-01",
+   "blocks": [
+    {
+     "from": "2026-05-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "BAR9_1_9",
+   "property_id": "BAR9_1",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-02-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_1",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 570,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_2",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 570,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-08-08",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_3",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 530,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_4",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 530,
+   "available_from": "2027-09-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-09-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_5",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 530,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_6",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 530,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_7",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 650,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EMI9_1F_8",
+   "property_id": "EMI9_1F",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 700,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_1",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-02-24",
+   "blocks": [
+    {
+     "from": "2026-08-24",
+     "to": "2027-02-24",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_2",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 620,
+   "available_from": "2026-12-20",
+   "blocks": [
+    {
+     "from": "2026-08-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_3",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 630,
+   "available_from": "2028-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2028-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_4",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-01-15",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_5",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_6",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_3_7",
+   "property_id": "EST165_3",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2026-12-21",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_1",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_2",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 620,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_3",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 630,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-06-01",
+     "to": "2027-05-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_4",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 630,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_5",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_6",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_4_7",
+   "property_id": "EST165_4",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_1",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 713,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2025-08-01",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_2",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 640,
+   "available_from": "2027-07-31",
+   "blocks": [
+    {
+     "from": "2026-10-29",
+     "to": "2027-07-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_3",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 640,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-09-16",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_4",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 640,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_5",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 640,
+   "available_from": "2027-08-15",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2027-08-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "EST165_5_6",
+   "property_id": "EST165_5",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 620,
+   "available_from": "2027-02-10",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-02-10",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LCV2_6D_1",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 600,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "LCV2_6D_2",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 620,
+   "available_from": "2027-05-23",
+   "blocks": [
+    {
+     "from": "2026-05-24",
+     "to": "2027-05-23",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LCV2_6D_3",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LCV2_6D_4",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 575,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-15",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LCV2_6D_5",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 575,
+   "available_from": "2027-09-30",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2027-09-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LCV2_6D_6",
+   "property_id": "LCV2_6D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 695,
+   "available_from": "2027-01-24",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-24",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_1",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 665,
+   "available_from": "2027-07-10",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2027-01-27",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_2",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 700,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_3",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 710,
+   "available_from": "2027-06-29",
+   "blocks": [
+    {
+     "from": "2026-08-27",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_4",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_5",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 620,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2D_6",
+   "property_id": "LOU77_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-04-01",
+   "blocks": [
+    {
+     "from": "2026-03-02",
+     "to": "2027-04-01",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_1",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 620,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_2",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 620,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_3",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 735,
+   "available_from": "2026-12-22",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_4",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_5",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2025-08-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "LOU77_2E_6",
+   "property_id": "LOU77_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 725,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "RED5_3D_1",
+   "property_id": "RED5_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 610,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "RED5_3D_2",
+   "property_id": "RED5_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 704,
+   "available_from": "2027-07-31",
+   "blocks": [
+    {
+     "from": "2026-08-28",
+     "to": "2027-01-27",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "RED5_3D_3",
+   "property_id": "RED5_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 648,
+   "available_from": "2027-07-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-07-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "RED5_3D_4",
+   "property_id": "RED5_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 704,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-07-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "RED5_3D_5",
+   "property_id": "RED5_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 530,
+   "available_from": "2027-06-15",
+   "blocks": [
+    {
+     "from": "2025-11-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_1E_1",
+   "property_id": "SAB151_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 680,
+   "available_from": "2027-06-15",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_1E_2",
+   "property_id": "SAB151_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2027-01-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_1E_3",
+   "property_id": "SAB151_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_1E_4",
+   "property_id": "SAB151_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-08-15",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2D_1",
+   "property_id": "SAB151_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2D_2",
+   "property_id": "SAB151_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-16",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2D_3",
+   "property_id": "SAB151_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2D_4",
+   "property_id": "SAB151_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2D_5",
+   "property_id": "SAB151_2D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-04-05",
+   "blocks": [
+    {
+     "from": "2026-04-06",
+     "to": "2027-04-05",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2E_1",
+   "property_id": "SAB151_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 690,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-09-30",
+     "to": "2027-01-26",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2E_2",
+   "property_id": "SAB151_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2E_3",
+   "property_id": "SAB151_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_2E_4",
+   "property_id": "SAB151_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-06-01",
+     "to": "2027-05-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_3D_1",
+   "property_id": "SAB151_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-08-19",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_3D_2",
+   "property_id": "SAB151_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-04-30",
+   "blocks": [
+    {
+     "from": "2026-05-01",
+     "to": "2027-04-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_3D_3",
+   "property_id": "SAB151_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAB151_3D_4",
+   "property_id": "SAB151_3D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAO121_1D",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 815,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "SAO121_1E",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 815,
+   "available_from": "2026-12-23",
+   "blocks": [
+    {
+     "from": "2026-08-20",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAO121_2D",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 815,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-08-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAO121_2E",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 815,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-11-01",
+     "to": "2027-05-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAO121_3D",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 760,
+   "available_from": "2027-03-31",
+   "blocks": [
+    {
+     "from": "2026-08-01",
+     "to": "2027-03-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAO121_3E",
+   "property_id": "SAO121",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 815,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2025-08-04",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAU6_0D_1",
+   "property_id": "SAU6_0D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 670,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAU6_0D_2",
+   "property_id": "SAU6_0D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAU6_2E_1",
+   "property_id": "SAU6_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SAU6_2E_2",
+   "property_id": "SAU6_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 750,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "SAU6_2E_3",
+   "property_id": "SAU6_2E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 630,
+   "available_from": "2027-06-20",
+   "blocks": [
+    {
+     "from": "2026-08-31",
+     "to": "2027-01-15",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SIL147_1E_1",
+   "property_id": "SIL147_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 770,
+   "available_from": "2027-05-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SIL147_1E_2",
+   "property_id": "SIL147_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 715,
+   "available_from": "2026-12-31",
+   "blocks": [
+    {
+     "from": "2025-12-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "SIL147_1E_3",
+   "property_id": "SIL147_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 715,
+   "available_from": "2026-12-16",
+   "blocks": []
+  },
+  {
+   "id": "SIL147_1E_4",
+   "property_id": "SIL147_1E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2026-12-22",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_1",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 670,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_2",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 680,
+   "available_from": "2028-06-30",
+   "blocks": [
+    {
+     "from": "2025-07-02",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_3",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_4",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-03",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_5",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 590,
+   "available_from": "2027-01-31",
+   "blocks": [
+    {
+     "from": "2026-09-09",
+     "to": "2027-01-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "VIE28_1D_6",
+   "property_id": "VIE28_1D",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 610,
+   "available_from": "2026-12-22",
+   "blocks": [
+    {
+     "from": "2026-10-01",
+     "to": "2026-12-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_1",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "fixed",
+   "base_rent": 680,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_2",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 680,
+   "available_from": "2027-08-31",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-08-31",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_3",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 670,
+   "available_from": "2027-07-01",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-07-01",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_4",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 680,
+   "available_from": "2027-06-30",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-06-30",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_5",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 670,
+   "available_from": "2027-07-01",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-07-01",
+     "reason": "booking"
+    }
+   ]
+  },
+  {
+   "id": "XXI20_5E_6",
+   "property_id": "XXI20_5E",
+   "kind": "room",
+   "capacity": 1,
+   "rent_type": "variable",
+   "base_rent": 700,
+   "available_from": "2027-02-28",
+   "blocks": [
+    {
+     "from": "2026-09-01",
+     "to": "2027-02-28",
+     "reason": "booking"
+    }
+   ]
+  }
+ ],
+ "buildings": [
+  {
+   "street": "Rua Margarida de Abreu 15",
+   "properties": [
+    "ABR15_1",
+    "ABR15_2",
+    "ABR15_3"
+   ]
+  },
+  {
+   "street": "Rua Alferes Barrilaro Ruas 1",
+   "properties": [
+    "ALF1_1D"
+   ]
+  },
+  {
+   "street": "Rua Almirante Barroso 9",
+   "properties": [
+    "BAR9_1"
+   ]
+  },
+  {
+   "street": "Largo Manuel Emídio da Silva 9",
+   "properties": [
+    "EMI9_1F"
+   ]
+  },
+  {
+   "street": "Rua de Dona Estefânia 165",
+   "properties": [
+    "EST165_3",
+    "EST165_4",
+    "EST165_5"
+   ]
+  },
+  {
+   "street": "Largo Casal Vistoso 2",
+   "properties": [
+    "LCV2_6D"
+   ]
+  },
+  {
+   "street": "Avenida Duque de Loulé 77",
+   "properties": [
+    "LOU77_2D",
+    "LOU77_2E"
+   ]
+  },
+  {
+   "street": "Rua Alves Redol 5",
+   "properties": [
+    "RED5_3D"
+   ]
+  },
+  {
+   "street": "Rua Barão de Sabrosa 151",
+   "properties": [
+    "SAB151_1E",
+    "SAB151_2D",
+    "SAB151_2E",
+    "SAB151_3D"
+   ]
+  },
+  {
+   "street": "Rua dos Poiais de São Bento 121",
+   "properties": [
+    "SAO121"
+   ]
+  },
+  {
+   "street": "Escadinhas da Saúde 6",
+   "properties": [
+    "SAU6_0D",
+    "SAU6_2E"
+   ]
+  },
+  {
+   "street": "Rua Silva Carvalho 147",
+   "properties": [
+    "SIL147_1E"
+   ]
+  },
+  {
+   "street": "Rua Padre António Vieira 28",
+   "properties": [
+    "VIE28_1D"
+   ]
+  },
+  {
+   "street": "Avenida João XXI 20",
+   "properties": [
+    "XXI20_5E"
+   ]
+  }
+ ]
+}

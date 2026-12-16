@@ -1,0 +1,38 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { db } from '../../../lib/data';
+import { fmtDate } from '../../../lib/search';
+const status = Astro.url.searchParams.get('status') ?? 'open';
+const kind = Astro.url.searchParams.get('kind') ?? '';
+let q = db().from('leads').select('id,kind,unit_id,name,email,whatsapp,check_in,check_out,status,lost_reason,created_at').order('created_at', { ascending: false }).limit(500);
+if (status === 'open') q = q.in('status', ['new', 'contacted']);
+else if (status !== 'all') q = q.eq('status', status);
+if (kind) q = q.eq('kind', kind);
+const { data: leads } = await q;
+const label: Record<string, string> = { new: 'Novo', contacted: 'Em contacto', booked: 'Reservado', lost: 'Perdido' };
+const tabs = [['open', 'Em aberto'], ['new', 'Novos'], ['contacted', 'Em contacto'], ['booked', 'Reservados'], ['lost', 'Perdidos'], ['all', 'Todos']];
+---
+<Admin title="Pedidos">
+  <div class="toolbar">
+    {tabs.map(([v, l]) => <a class={`btn ${status === v ? 'btn-primary' : 'btn-outline'}`} style="padding:.4em .9em" href={`?status=${v}${kind ? '&kind=' + kind : ''}`}>{l}</a>)}
+    <span style="flex:1"></span>
+    <a class="btn btn-outline" style="padding:.4em .9em" href={`?status=${status}${kind === 'contact' ? '' : '&kind=contact'}`}>{kind === 'contact' ? 'Todos os tipos' : 'Só contactos'}</a>
+    <a class="btn btn-green" style="padding:.4em .9em" href="/admin/leads/export">Exportar (CSV)</a>
+  </div>
+  <table class="tbl">
+    <thead><tr><th>Recebido</th><th>Estado</th><th>Nome</th><th>Unit</th><th>Datas</th><th>Contacto</th></tr></thead>
+    <tbody>
+      {(leads ?? []).map((l: any) => (
+        <tr>
+          <td><a href={`/admin/leads/${l.id}`}>{new Date(l.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</a></td>
+          <td><span class={`st st-${l.status}`}>{label[l.status]}</span>{l.lost_reason && <div class="small muted">{l.lost_reason}</div>}</td>
+          <td><a href={`/admin/leads/${l.id}`}><strong>{l.name}</strong></a>{l.kind === 'contact' && <div class="small muted">Contacto geral</div>}</td>
+          <td>{l.unit_id ?? '—'}</td>
+          <td>{l.check_in ? `${fmtDate(l.check_in)} → ${fmtDate(l.check_out)}` : '—'}</td>
+          <td class="small">{l.email}{l.whatsapp && <div>{l.whatsapp}</div>}</td>
+        </tr>
+      ))}
+      {!leads?.length && <tr><td colspan="6" class="muted">Sem pedidos nesta vista.</td></tr>}
+    </tbody>
+  </table>
+</Admin>

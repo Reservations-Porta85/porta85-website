@@ -1,0 +1,24 @@
+---
+import '../../styles/global.css';
+import { login, logout } from '../../lib/auth';
+let error = '';
+if (Astro.request.method === 'POST') {
+  if (Astro.url.searchParams.get('logout')) { logout(Astro.cookies); return Astro.redirect('/admin/login', 303); }
+  const f = await Astro.request.formData();
+  error = (await login(Astro.cookies, String(f.get('email') ?? '').trim().toLowerCase(), String(f.get('password') ?? ''))) ?? '';
+  if (!error) return Astro.redirect('/admin/leads', 303);
+}
+---
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex" /><title>Entrar · Back office Porta 85</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" /></head>
+<body style="display:grid;place-items:center;min-height:100vh;background:var(--menta)">
+  <form method="post" class="panel" style="width:min(380px,92vw)">
+    <img src="/brand/logo-light-bg.svg" alt="Porta 85" style="height:56px;margin-bottom:16px" />
+    <h1 style="font-size:1.5rem">Back office</h1>
+    {error && <p class="notice error">{error}</p>}
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" /></div>
+    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password" /></div>
+    <button class="btn btn-primary btn-block">Entrar</button>
+  </form>
+</body></html>

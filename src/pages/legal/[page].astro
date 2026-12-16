@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+// DRAFT texts — to be reviewed by a lawyer before launch.
+const company = 'GLC85 Consulting, Unipessoal Lda (Porta 85), NIPC 514636998, with registered office at Praceta Cardeal Patriarca José Policarpo 4, Bloco 1, 1 D, 1885-018 Moscavide, Portugal';
+const pages: Record<string, { title: string; body: string[] }> = {
+  terms: {
+    title: 'Terms of use',
+    body: [
+      `This website is operated by ${company}. Contact: reservations@porta85.com.`,
+      'The information on this website (availability, prices and conditions) is provided for guidance and is updated regularly from our management system. Sending a request through this website does not create a booking or a rental contract. A booking is only confirmed after we confirm it in writing and the conditions in your contract are accepted.',
+      'Prices are shown per month and include the services described on each page. The payment plan shown for your dates is an estimate based on the prices in force on the day of your request; the binding amounts are the ones in your contract.',
+      'You agree to provide accurate information in your requests. We may refuse requests at our discretion.',
+      'Dispute resolution: in the event of a consumer dispute, you may use an alternative dispute resolution entity. More information at the Portal do Consumidor (www.consumidor.gov.pt). You can also use the Livro de Reclamações Eletrónico (www.livroreclamacoes.pt).',
+      'These terms are governed by Portuguese law.',
+    ],
+  },
+  privacy: {
+    title: 'Privacy policy',
+    body: [
+      `The controller of your personal data is ${company}. Contact for data protection matters: reservations@porta85.com.`,
+      'What we collect: the details you give us in our forms (name, email, and optionally phone/WhatsApp, dates, profile, university or company, how you heard about us and your message), and basic technical data needed to run the website securely.',
+      'Why: to answer your request and, if you book, to prepare your stay and rental contract (pre-contractual steps and contract performance); to keep records of requests (legitimate interest); and to meet legal obligations.',
+      'Who we share it with: service providers that host this website, store data and send emails on our behalf, under data processing agreements, and our property management system once you book. We do not sell your data.',
+      'How long: requests that do not turn into a booking are deleted after 24 months. Booking data is kept for the periods required by law.',
+      'Your rights: access, rectification, erasure, restriction, objection and portability. Write to reservations@porta85.com. You can also complain to the Comissão Nacional de Proteção de Dados (www.cnpd.pt).',
+    ],
+  },
+  cookies: {
+    title: 'Cookies',
+    body: [
+      'This website only uses cookies that are strictly necessary for it to work (for example, to keep you signed in to the admin area). We use privacy-friendly analytics that do not use cookies and do not identify you.',
+      'If this changes, we will ask for your consent before setting any non-essential cookie.',
+    ],
+  },
+};
+const page = pages[Astro.params.page!];
+if (!page) return Astro.redirect('/', 302);
+---
+<Base title={page.title}>
+  <section class="section"><div class="wrap" style="max-width:800px">
+    <h1>{page.title}</h1>
+    {page.body.map((p) => <p>{p}</p>)}
+    <p class="small muted">Last updated: December 2026.</p>
+  </div></section>
+</Base>
