@@ -1,0 +1,13 @@
+import { createClient } from '@supabase/supabase-js';
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const { data: units } = await db.from('units').select('id,property_id,vivin_raw').limit(400);
+const { data: props } = await db.from('properties').select('id,name,vivin_raw');
+console.log('prop names', props.slice(0, 10).map((p) => p.name).join(' | '));
+console.log('internal names', units.slice(0, 12).map((u) => u.vivin_raw?.listing?.listingInternalName).join(' | '));
+console.log('room names', units.slice(0, 12).map((u) => u.vivin_raw?.room?.name).join(' | '));
+const withImg = units.find((u) => (u.vivin_raw?.room?.images ?? []).length);
+console.log('room images count', units.filter((u) => (u.vivin_raw?.room?.images ?? []).length).length, 'sample', JSON.stringify(withImg?.vivin_raw?.room?.images?.[0] ?? null).slice(0, 200));
+console.log('prop image sample', JSON.stringify(props.find((p) => p.vivin_raw?.images?.length)?.vivin_raw?.images?.[0] ?? null).slice(0, 200));
+console.log('area sample', units.slice(0, 10).map((u) => u.vivin_raw?.room?.area).join(','));
+console.log('entire_property names', units.filter((u) => u.vivin_raw?.room?.type === 'entire_property').map((u) => u.vivin_raw?.listing?.listingInternalName).join(' | '));
+console.log('desc present', props.filter((p) => p.vivin_raw?.description).length, 'occupantType', [...new Set(props.map((p) => p.vivin_raw?.occupantType))].join(','));
