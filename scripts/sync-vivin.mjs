@@ -172,8 +172,15 @@ async function locate(q) {
     hits = await nominatim({ street, city: town, ...(cp ? { postalcode: cp } : {}) });
     hit = hits.find(ok) || (hits[0] && !cp ? hits[0] : null);
   }
+  if (!hit) {
+    // street without the door number (the street is still found when the building isn't mapped)
+    const street = q.split(',')[0].replace(/\s+\d+[a-z]?$/i, '').trim();
+    hits = await nominatim({ q: `${street}, ${town}` });
+    hit = hits.find(ok) || hits.find((h) => [h.address?.city, h.address?.town, h.address?.municipality].some((x) => norm(x) === town));
+    if (hit) hit = { ...hit, approx: true };
+  }
   if (!hit && cp) { hits = await nominatim({ postalcode: cp }); hit = hits[0] ? { ...hits[0], approx: true } : null; }
-  return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), src: hit.approx ? 'osm-postcode' : 'osm' } : null;
+  return hit ? { lat: Number(hit.lat), lng: Number(hit.lon), src: hit.approx ? 'osm-approx' : 'osm' } : null;
 }
 
 // Map coordinates for each house, kept in settings.geocode = { [propertyId]: { q, lat, lng, manual?, v } }.
@@ -187,7 +194,7 @@ async function geocode(props) {
     const q = (p.address || (/^[A-Z0-9_]+$/.test(p.name || '') ? '' : `${p.name}, Lisboa`)).trim();
     if (!q) continue;
     const cur = cache[p.id];
-    if (cur?.manual || (cur && cur.q === q && cur.v === GEO_V)) continue;
+    if (cur?.manual || (cur && cur.q === q && cur.v === GEO_V && cur.lat != null)) continue;
     const lat = Number(raw.lat ?? raw.latitude), lng = Number(raw.lng ?? raw.lon ?? raw.longitude);
     if (Number.isFinite(lat) && Number.isFinite(lng) && lat && lng) { cache[p.id] = { q, lat, lng, src: 'vivin', v: GEO_V }; changed++; continue; }
     if (looked >= 60) break; // spread big backlogs over several runs
