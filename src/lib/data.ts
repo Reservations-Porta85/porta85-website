@@ -50,9 +50,14 @@ export interface Property {
 
 let _db: SupabaseClient | null = null;
 export const hasDb = () => Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_SERVICE_ROLE_KEY);
+/** A fresh client for auth calls, so a user session never leaks into the shared service client. */
+export function authClient(): SupabaseClient {
+  if (!hasDb()) throw new Error('Supabase not configured');
+  return createClient(ENV.SUPABASE_URL!, ENV.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+}
 export function db(): SupabaseClient {
   if (!hasDb()) throw new Error('Supabase not configured');
-  if (!_db) _db = createClient(ENV.SUPABASE_URL!, ENV.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  if (!_db) _db = createClient(ENV.SUPABASE_URL!, ENV.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   return _db;
 }
 

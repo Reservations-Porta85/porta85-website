@@ -1,16 +1,19 @@
 import type { AstroCookies } from 'astro';
-import { db, hasDb } from './data';
+import { db, hasDb, authClient } from './data';
 
 const AT = 'p85_at';
 const RT = 'p85_rt';
 const opts = { path: '/', httpOnly: true, secure: true, sameSite: 'lax' as const, maxAge: 60 * 60 * 24 * 30 };
 
 export async function login(cookies: AstroCookies, email: string, password: string): Promise<string | null> {
-  if (!hasDb()) return 'The database is not configured yet.';
-  const { data, error } = await db().auth.signInWithPassword({ email, password });
-  if (error || !data.session) return 'Email or password is not correct.';
+  if (!hasDb()) return 'A base de dados ainda não está configurada.';
+  const { data, error } = await authClient().auth.signInWithPassword({ email, password });
+  if (error || !data.session) {
+    console.error('[login]', error?.status, error?.code, error?.message);
+    return `Email ou password incorretos.${error?.code ? ` (${error.code})` : ''}`;
+  }
   const { data: admin } = await db().from('admins').select('email').eq('email', email.toLowerCase()).maybeSingle();
-  if (!admin) return 'This account does not have access to the back office.';
+  if (!admin) return 'Esta conta não tem acesso ao back office.';
   cookies.set(AT, data.session.access_token, opts);
   cookies.set(RT, data.session.refresh_token, opts);
   return null;
@@ -29,11 +32,11 @@ export async function currentAdmin(cookies: AstroCookies): Promise<string | null
   if (!at && !rt) return null;
   let email: string | null = null;
   if (at) {
-    const { data } = await db().auth.getUser(at);
+    const { data } = await authClient().auth.getUser(at);
     email = data.user?.email ?? null;
   }
   if (!email && rt) {
-    const { data } = await db().auth.refreshSession({ refresh_token: rt });
+    const { data } = await authClient().auth.refreshSession({ refresh_token: rt });
     if (data.session) {
       cookies.set(AT, data.session.access_token, opts);
       cookies.set(RT, data.session.refresh_token, opts);
