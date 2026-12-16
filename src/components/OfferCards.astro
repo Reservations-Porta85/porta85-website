@@ -27,14 +27,14 @@ const rooms = lp(lang, '/rooms');
 ))}
 <style>
   .offer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-  .offer-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--linhas); border-radius: 18px; padding: 22px; text-decoration: none; color: var(--floresta); transition: border-color .15s, transform .15s; }
+  .offer-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--linhas); border-radius: 20px; padding: 24px; box-shadow: 0 16px 48px rgba(18,58,43,.06); text-decoration: none; color: var(--floresta); transition: border-color .15s, transform .15s; }
   .offer-card:hover { border-color: var(--verde); transform: translateY(-2px); }
   .offer-card h3 { margin: 0; }
   .offer-card p { margin: 0; }
   .offer-dates { font-weight: 700; color: var(--verde-escuro); }
   .offer-cta { margin-top: auto; padding-top: 8px; font-weight: 700; }
   .offer-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
-  .chip { padding: .4em 1em; border-radius: 999px; border: 1px solid var(--linhas); background: #fff; color: var(--floresta); text-decoration: none; font-weight: 600; font-size: .9rem; }
-  .chip:hover { border-color: var(--verde); }
-  .chip.on { background: var(--verde); border-color: var(--verde); color: var(--floresta); }
+  .chip { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--campo-borda); background: var(--campo); color: var(--cinza); text-decoration: none; font-weight: 600; font-size: .875rem; transition: border-color .15s, background .15s; }
+  .chip:hover { border-color: var(--verde); color: var(--floresta); }
+  .chip.on { background: var(--menta); border-color: var(--verde); color: var(--floresta); }
 </style>

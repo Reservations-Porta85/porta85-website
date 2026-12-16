@@ -1,4 +1,6 @@
 ---
+// "Preços / Budget" filter: a field box that shows the chosen range and opens a popover
+// with a two-handle slider plus From/To inputs. Sends `min`/`max` only when they differ from the scale ends.
 import { t, type Lang } from '../lib/i18n';
 interface Props { lang: Lang; min?: number; max?: number; floor?: number; ceil?: number; step?: number }
 const { lang, floor = 0, ceil = 1200, step = 10 } = Astro.props;
@@ -6,19 +8,27 @@ const min = Math.max(floor, Math.min(Astro.props.min ?? floor, ceil));
 const max = Math.min(ceil, Math.max(Astro.props.max ?? ceil, min));
 ---
 <div class="pr" data-floor={floor} data-ceil={ceil}>
-  <div class="pr-head">
-    <span class="pr-label">{t(lang, 'budget')}</span>
-    <span class="pr-summary" aria-live="polite"></span>
-  </div>
-  <div class="pr-track">
-    <div class="pr-fill"></div>
-    <input type="range" class="pr-lo" min={floor} max={ceil} step={step} value={min} aria-label={t(lang, 'budget_from')} />
-    <input type="range" class="pr-hi" min={floor} max={ceil} step={step} value={max} aria-label={t(lang, 'budget_to')} />
-  </div>
-  <div class="pr-inputs">
-    <label>{t(lang, 'budget_from')} <span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nlo" min={floor} max={ceil} step={step} value={min} /></span></label>
-    <span class="pr-dash">–</span>
-    <label>{t(lang, 'budget_to')} <span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nhi" min={floor} max={ceil} step={step} value={max} /></span></label>
+  <button type="button" class="fbox pr-btn" aria-haspopup="dialog" aria-expanded="false">
+    <span class="fbox-l">{t(lang, 'budget')}</span>
+    <span class="fbox-v pr-summary"></span>
+  </button>
+  <div class="pr-pop" role="dialog" aria-label={t(lang, 'budget')} hidden>
+    <p class="pr-title">{t(lang, 'budget_month')}</p>
+    <div class="pr-track">
+      <div class="pr-fill"></div>
+      <input type="range" class="pr-lo" min={floor} max={ceil} step={step} value={min} aria-label={t(lang, 'budget_from')} />
+      <input type="range" class="pr-hi" min={floor} max={ceil} step={step} value={max} aria-label={t(lang, 'budget_to')} />
+    </div>
+    <div class="pr-scale"><span>€{floor}</span><span>€{ceil}+</span></div>
+    <div class="pr-inputs">
+      <label class="pr-in"><span>{t(lang, 'budget_from')}</span><span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nlo" min={floor} max={ceil} step={step} value={min} /></span></label>
+      <span class="pr-dash">–</span>
+      <label class="pr-in"><span>{t(lang, 'budget_to')}</span><span class="pr-eur">€<input type="number" inputmode="numeric" class="pr-nhi" min={floor} max={ceil} step={step} value={max} /></span></label>
+    </div>
+    <div class="pr-foot">
+      <button type="button" class="pr-clear">{t(lang, 'cal_clear')}</button>
+      <button type="button" class="btn btn-primary pr-apply">{t(lang, 'apply')}</button>
+    </div>
   </div>
   <input type="hidden" name="min" class="pr-min" />
   <input type="hidden" name="max" class="pr-max" />
@@ -27,58 +37,61 @@ const max = Math.min(ceil, Math.max(Astro.props.max ?? ceil, min));
   document.querySelectorAll('.pr').forEach((root) => {
     if (root.dataset.ready) return; root.dataset.ready = '1';
     const floor = Number(root.dataset.floor), ceil = Number(root.dataset.ceil);
-    const lo = root.querySelector('.pr-lo'), hi = root.querySelector('.pr-hi');
-    const nlo = root.querySelector('.pr-nlo'), nhi = root.querySelector('.pr-nhi');
-    const hmin = root.querySelector('.pr-min'), hmax = root.querySelector('.pr-max');
-    const fill = root.querySelector('.pr-fill'), sum = root.querySelector('.pr-summary');
+    const $ = (c) => root.querySelector(c);
+    const btn = $('.pr-btn'), pop = $('.pr-pop');
+    const lo = $('.pr-lo'), hi = $('.pr-hi'), nlo = $('.pr-nlo'), nhi = $('.pr-nhi');
+    const hmin = $('.pr-min'), hmax = $('.pr-max'), fill = $('.pr-fill'), sum = $('.pr-summary');
     const clamp = (v) => Math.min(ceil, Math.max(floor, Number.isFinite(v) ? v : floor));
     function paint(a, b) {
       lo.value = a; hi.value = b; nlo.value = a; nhi.value = b;
       const pa = ((a - floor) / (ceil - floor)) * 100, pb = ((b - floor) / (ceil - floor)) * 100;
       fill.style.left = pa + '%'; fill.style.width = (pb - pa) + '%';
-      // defaults are not sent: 0 = no minimum, the top of the scale = no maximum
       hmin.value = a > floor ? a : ''; hmin.disabled = a <= floor;
       hmax.value = b < ceil ? b : ''; hmax.disabled = b >= ceil;
-      sum.textContent = a <= floor && b >= ceil ? anyText : `€${a} – €${b}${b >= ceil ? '+' : ''}`;
+      const any = a <= floor && b >= ceil;
+      sum.textContent = any ? anyText : `€${a} – €${b}${b >= ceil ? '+' : ''}`;
+      sum.classList.toggle('empty', any);
     }
-    function fromSliders(which) {
-      let a = Number(lo.value), b = Number(hi.value);
-      if (a > b) { if (which === 'lo') a = b; else b = a; }
-      paint(a, b);
-    }
-    function fromInputs(which) {
-      let a = clamp(Number(nlo.value)), b = clamp(Number(nhi.value || ceil));
-      if (a > b) { if (which === 'lo') b = a; else a = b; }
-      paint(a, b);
-    }
+    const fromSliders = (w) => { let a = +lo.value, b = +hi.value; if (a > b) { if (w === 'lo') a = b; else b = a; } paint(a, b); };
+    const fromInputs = (w) => { let a = clamp(+nlo.value), b = clamp(+(nhi.value || ceil)); if (a > b) { if (w === 'lo') b = a; else a = b; } paint(a, b); };
     lo.addEventListener('input', () => fromSliders('lo'));
     hi.addEventListener('input', () => fromSliders('hi'));
     nlo.addEventListener('change', () => fromInputs('lo'));
     nhi.addEventListener('change', () => fromInputs('hi'));
-    // keep the lower handle reachable when both meet at the top
     lo.addEventListener('pointerdown', () => { lo.style.zIndex = '4'; hi.style.zIndex = '3'; });
     hi.addEventListener('pointerdown', () => { hi.style.zIndex = '4'; lo.style.zIndex = '3'; });
-    paint(Number(lo.value), Number(hi.value));
+    const open = (v) => { pop.hidden = !v; btn.classList.toggle('active', v); btn.setAttribute('aria-expanded', String(v)); };
+    btn.addEventListener('click', () => open(pop.hidden));
+    document.addEventListener('click', (e) => { if (!pop.hidden && !root.contains(e.target)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+    $('.pr-clear').addEventListener('click', () => paint(floor, ceil));
+    $('.pr-apply').addEventListener('click', () => { fromInputs('lo'); open(false); root.closest('form')?.requestSubmit(); });
+    paint(+lo.value, +hi.value);
   });
 </script>
 <style is:global>
-  .pr { background: #fff; border: 1px solid var(--linhas); border-radius: 12px; padding: 8px 14px 10px; display: grid; gap: 6px; min-width: 0; }
-  .pr-head { display: flex; justify-content: space-between; gap: 10px; font-size: .78rem; }
-  .pr-label { font-weight: 600; color: var(--cinza); }
-  .pr-summary { font-weight: 700; color: var(--floresta); }
-  .pr-track { position: relative; height: 22px; }
+  .pr { position: relative; min-width: 0; display: grid; }
+  .pr-btn { width: 100%; }
+  .pr-pop { position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; width: 320px; max-width: 92vw; background: #fff; border-radius: 20px; box-shadow: 0 16px 48px rgba(18,58,43,.16); border: 1px solid var(--linhas); padding: 20px; display: grid; gap: 12px; }
+  .pr-pop[hidden] { display: none; }
+  .pr-title { margin: 0; font-weight: 700; }
+  .pr-track { position: relative; height: 24px; margin: 4px 0 0; }
   .pr-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--linhas); border-radius: 4px; }
   .pr-fill { position: absolute; top: 50%; height: 4px; margin-top: -2px; background: var(--verde); border-radius: 4px; }
-  .pr-track input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: none; border: 0; pointer-events: none; -webkit-appearance: none; appearance: none; height: 22px; z-index: 3; }
-  .pr-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
-  .pr-track input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; }
-  .pr-track input[type=range]::-webkit-slider-runnable-track { background: none; }
-  .pr-track input[type=range]::-moz-range-track { background: none; }
-  .pr-track input[type=range]:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--menta-media); }
-  .pr-inputs { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; font-size: .8rem; color: var(--cinza); }
-  .pr-inputs label { display: flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; }
-  .pr-eur { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--linhas); border-radius: 8px; padding: 0 6px; background: #fff; }
-  .pr-eur input { width: 52px; border: 0; padding: 4px 0; font: inherit; color: var(--floresta); background: none; }
-  .pr-eur input:focus { outline: none; }
-  .pr-eur:focus-within { border-color: var(--verde); }
+  .pr-track input[type=range] { position: absolute; inset: 0; width: 100%; margin: 0; padding: 0; background: none; border: 0; pointer-events: none; -webkit-appearance: none; appearance: none; height: 24px; z-index: 3; }
+  .pr-track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; box-shadow: 0 2px 6px rgba(18,58,43,.18); }
+  .pr-track input[type=range]::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 2px solid var(--floresta); cursor: grab; }
+  .pr-track input[type=range]::-webkit-slider-runnable-track, .pr-track input[type=range]::-moz-range-track { background: none; }
+  .pr-scale { display: flex; justify-content: space-between; font-size: .75rem; color: var(--cinza); margin-top: -6px; }
+  .pr-inputs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; }
+  .pr-in { display: grid; gap: 4px; margin: 0; font-size: .75rem; font-weight: 600; color: var(--cinza); }
+  .pr-eur { display: flex; align-items: center; gap: 4px; background: var(--campo); border: 1.5px solid transparent; border-radius: 12px; padding: 0 12px; color: var(--floresta); font-size: .95rem; }
+  .pr-eur:focus-within { background: #fff; border-color: var(--verde); }
+  .pr-eur input { width: 100%; border: 0; background: none; padding: 10px 0; font-weight: 600; }
+  .pr-eur input:focus { border: 0; background: none; }
+  .pr-dash { padding-bottom: 12px; color: var(--cinza); }
+  .pr-foot { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--linhas); padding-top: 12px; }
+  .pr-clear { background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; color: var(--floresta); }
+  .pr-apply { border-radius: 12px; padding: .55em 1.3em; }
+  @media (max-width: 700px) { .pr-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; } }
 </style>

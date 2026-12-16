@@ -37,19 +37,19 @@ const loc = locale(lang);
   <section class="search-head">
     <div class="wrap">
       <h1>{t(lang, 'find_h1')}</h1>
-      <form class="filters" method="get" id="filters">
+      <form class="filters searchbar" method="get" id="filters">
         <DateRange lang={lang} valueIn={q.checkIn ?? ''} valueOut={q.checkOut ?? ''} />
         {offer && <input type="hidden" name="offer" value={offer.slug} />}
         <PriceRange lang={lang} min={q.minBudget} max={q.maxBudget} />
-        <div><label for="kind" class="sr-only">{t(lang, 'type')}</label>
-          <select id="kind" name="kind" aria-label={t(lang, 'type')}>
-            <option value="">{t(lang, 'all_types')}</option>
+        <label class="fbox fsel"><span class="fbox-l">{t(lang, 'type')}</span>
+          <select name="kind">
+            <option value="">{t(lang, 'type_all')}</option>
             <option value="room" selected={q.kind === 'room'}>{t(lang, 'rooms')}</option>
             <option value="studio" selected={q.kind === 'studio'}>{t(lang, 'studios')}</option>
           </select>
-        </div>
-        <label class="checkbox bath"><input type="checkbox" name="bath" value="1" checked={q.bathroom} /> <span>{t(lang, 'private_bath')}</span></label>
-        <button class="btn btn-primary" type="submit">{t(lang, 'search')}</button>
+        </label>
+        <label class="tchip bath"><input type="checkbox" name="bath" value="1" checked={q.bathroom} /><span class="tick"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>{t(lang, 'private_bath')}</span></label>
+        <button class="btn btn-primary btn-search" type="submit">{t(lang, 'search')}</button>
       </form>
       {q.checkIn && q.checkOut && !validDates && <p class="notice error">{t(lang, 'date_err')}</p>}
     </div>
@@ -82,13 +82,10 @@ const loc = locale(lang);
 </script>
 <style>
   .search-head { background: #fff; border-bottom: 1px solid var(--linhas); padding: 32px 0 24px; }
-  .filters { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: stretch; }
-  .filters select { height: 100%; }
-  .bath { margin: 0; white-space: nowrap; align-self: center; }
-  .bath input { flex: none; width: 18px; height: 18px; }
+  .filters { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto auto; align-items: stretch; }
   .results { padding-top: 28px; }
   .offer-blurb { font-weight: 600; margin: 0 0 4px; }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
-  @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters :global(.pr), .filters .btn { grid-column: 1 / -1; } }
+  @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
 </style>

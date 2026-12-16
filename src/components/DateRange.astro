@@ -13,8 +13,8 @@ const loc = locale(lang);
 <div class={`dr ${compact ? 'dr-compact' : ''}`} id={id} data-loc={loc} data-min={minDate} data-blocks={JSON.stringify(blocks)} data-labels={JSON.stringify(labels)}>
   <input type="hidden" name="in" value={valueIn} />
   <input type="hidden" name="out" value={valueOut} />
-  <button type="button" class="dr-field" data-part="in" aria-haspopup="dialog"><span class="dr-label">{labels.in}</span><span class="dr-value" data-empty={labels.select}></span></button>
-  <button type="button" class="dr-field" data-part="out" aria-haspopup="dialog"><span class="dr-label">{labels.out}</span><span class="dr-value" data-empty={labels.select}></span></button>
+  <button type="button" class="dr-field fbox" data-part="in" aria-haspopup="dialog"><span class="dr-label fbox-l">{labels.in}</span><span class="dr-value fbox-v" data-empty={labels.select}></span></button>
+  <button type="button" class="dr-field fbox" data-part="out" aria-haspopup="dialog"><span class="dr-label fbox-l">{labels.out}</span><span class="dr-value fbox-v" data-empty={labels.select}></span></button>
   <div class="dr-pop" role="dialog" aria-modal="false" hidden>
     <div class="dr-head"><button type="button" class="dr-nav" data-dir="-1" aria-label="Previous month">‹</button><p class="dr-hint"></p><button type="button" class="dr-nav" data-dir="1" aria-label="Next month">›</button></div>
     <div class="dr-months"></div>
@@ -87,12 +87,8 @@ const loc = locale(lang);
 </script>
 
 <style is:global>
-  .dr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .dr-field { display: grid; text-align: left; gap: 2px; background: #fff; border: 1.5px solid var(--cinza); border-radius: 10px; padding: .45em .85em; font: inherit; color: var(--floresta); cursor: pointer; min-width: 0; }
-  .dr-field.active { border-color: var(--floresta); box-shadow: 0 0 0 3px var(--menta-media); }
-  .dr-label { font-size: .75rem; font-weight: 600; color: var(--cinza); }
-  .dr-value { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dr-value.empty { color: var(--cinza); font-weight: 400; }
+  .dr { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
   .dr-pop { position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; background: #fff; border-radius: var(--radius-lg); box-shadow: 0 12px 40px rgba(18,58,43,.18); padding: 16px; width: max-content; max-width: min(640px, 92vw); }
   .dr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .dr-hint { margin: 0; font-weight: 700; font-size: .95rem; }
