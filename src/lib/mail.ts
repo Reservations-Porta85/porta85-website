@@ -1,16 +1,16 @@
-import { RESEND_API_KEY, MAIL_FROM } from 'astro:env/server';
+import { ENV } from './env';
 import { eur, fmtDate } from './search';
 import type { PaymentPlan } from './pricing';
 
 export async function sendMail(opts: { to: string; subject: string; html: string; replyTo?: string }) {
-  if (!RESEND_API_KEY || !MAIL_FROM) {
+  if (!ENV.RESEND_API_KEY || !ENV.MAIL_FROM) {
     console.log('[mail:dry-run]', opts.to, opts.subject);
     return { ok: true, dryRun: true };
   }
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: MAIL_FROM, to: opts.to, subject: opts.subject, html: opts.html, reply_to: opts.replyTo }),
+    headers: { Authorization: `Bearer ${ENV.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: ENV.MAIL_FROM, to: opts.to, subject: opts.subject, html: opts.html, reply_to: opts.replyTo }),
   });
   if (!res.ok) console.error('[mail] failed', res.status, await res.text());
   return { ok: res.ok };

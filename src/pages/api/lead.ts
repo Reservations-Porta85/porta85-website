@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { SITE_URL } from 'astro:env/server';
+import { ENV } from '../../lib/env';
 import { db, hasDb, getUnit, listUnits, pricingOf, pricingRules, getSetting, todayISO } from '../../lib/data';
 import { buildPaymentPlan, contractDates, isFree, type StayType } from '../../lib/pricing';
 import { sendMail, planHtml, wrap, esc } from '../../lib/mail';
@@ -22,7 +22,7 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fail('Please enter your name and a valid email.');
   if (get('consent') !== '1') return fail('Please accept the privacy policy so we can reply.');
 
-  const base = SITE_URL || url.origin;
+  const base = ENV.SITE_URL || url.origin;
   let unit = null as Awaited<ReturnType<typeof getUnit>>;
   let plan = null as ReturnType<typeof buildPaymentPlan> | null;
   const checkIn = get('in'), checkOut = get('out');

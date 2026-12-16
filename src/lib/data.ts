@@ -1,6 +1,6 @@
 // Data access. Uses Supabase when configured; otherwise anonymised demo data (local preview only).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } from 'astro:env/server';
+import { ENV } from './env';
 import demo from '../data-demo.json';
 import type { Cycle, StayType, DiscountRule, AdminFeeRule, UnitPricing } from './pricing';
 import { nextFreeDate } from './pricing';
@@ -47,10 +47,10 @@ export interface Property {
 }
 
 let _db: SupabaseClient | null = null;
-export const hasDb = () => Boolean(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
+export const hasDb = () => Boolean(ENV.SUPABASE_URL && ENV.SUPABASE_SERVICE_ROLE_KEY);
 export function db(): SupabaseClient {
   if (!hasDb()) throw new Error('Supabase not configured');
-  if (!_db) _db = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
+  if (!_db) _db = createClient(ENV.SUPABASE_URL!, ENV.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   return _db;
 }
 
