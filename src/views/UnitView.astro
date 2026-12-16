@@ -7,6 +7,7 @@ import MapView from '../components/MapView.astro';
 import Lightbox from '../components/Lightbox.astro';
 import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
+import { bedLabel, windowLabel } from '../lib/i18n';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
 interface Props { lang: Lang; u: Unit }
 const { lang, u } = Astro.props;
@@ -70,8 +71,9 @@ const features = [
   [t(lang, 'f_bath'), u.private_bathroom ? t(lang, 'f_private') : u.private_bathroom === false ? t(lang, 'f_shared') : null],
   [t(lang, 'f_size'), u.size_m2 ? t(lang, 'size', { n: u.size_m2 }) : null],
   [t(lang, 'f_balcony'), yn(u.balcony)],
-  [t(lang, 'f_bed'), u.bed_type],
-  [t(lang, 'f_light'), u.light_view],
+  [t(lang, 'f_bed'), bedLabel(lang, u.bed_type)],
+  [t(lang, 'f_light'), windowLabel(lang, u.light_view)],
+  [t(lang, 'f_couples'), yn(u.couples_allowed ?? null)],
   [t(lang, 'f_sleeps'), u.capacity > 1 ? t(lang, 'up_to_people', { n: u.capacity }) : t(lang, 'one_person')],
   [t(lang, 'f_home'), u.kind === 'room' && u.property?.rooms_count ? `${t(lang, 'bedrooms', { n: u.property.rooms_count })}${u.property.bathrooms_count ? ` · ${t(lang, 'bathrooms', { n: u.property.bathrooms_count })}` : ''}` : null],
   [t(lang, 'f_living'), u.property?.has_living_room ? t(lang, 'yes') : null],

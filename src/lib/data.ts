@@ -22,6 +22,7 @@ export interface Unit {
   description_pt?: string | null;
   balcony: boolean | null;
   bed_type: string | null;
+  couples_allowed?: boolean | null;
   light_view: string | null;
   cycle: Cycle;
   /** Offers this unit accepts (slugs); null = all active offers. */
@@ -142,9 +143,13 @@ export async function listUnits(): Promise<Unit[]> {
     .select('*, property:properties(*, building:buildings(*))')
     .eq('published', true);
   if (error) throw error;
-  const geo = await getSetting<Record<string, { lat: number | null; lng: number | null }>>('geocode', {});
+  const [geo, ov] = await Promise.all([
+    getSetting<Record<string, { lat: number | null; lng: number | null }>>('geocode', {}),
+    getSetting<Record<string, UnitOverride>>('unit_overrides', {}),
+  ]);
   return (data ?? []).map((r: any) => {
     const u = mapUnitRow(r);
+    applyOverride(u, ov?.[u.id]);
     const g = geo?.[u.property_id];
     if (u.property && g?.lat != null && g?.lng != null) {
       // never send the building's position to the browser: shift it up to ~120 m (stable per house)
@@ -209,6 +214,21 @@ export function fuzz(id: string) {
   return { dLat: (dist * Math.cos(ang)) / 111320, dLng: (dist * Math.sin(ang)) / (111320 * Math.cos((38.72 * Math.PI) / 180)) };
 }
 
+/** Manual values for fields the Vivin sync rewrites every 30 minutes (kept in settings.unit_overrides). */
+export interface UnitOverride { private_bathroom?: boolean; size_m2?: number; couples_allowed?: boolean }
+export const OVERRIDE_FIELDS = ['private_bathroom', 'size_m2', 'couples_allowed'] as const;
+function applyOverride(u: Unit, o?: UnitOverride) {
+  if (!o) return;
+  for (const k of OVERRIDE_FIELDS) if (o[k] !== undefined && o[k] !== null) (u as any)[k] = o[k];
+}
+export async function saveOverrides(changes: Record<string, UnitOverride>) {
+  const cur = await getSetting<Record<string, UnitOverride>>('unit_overrides', {});
+  const next = { ...(cur ?? {}) };
+  for (const [id, o] of Object.entries(changes)) next[id] = { ...(next[id] ?? {}), ...o };
+  const { error } = await db().from('settings').upsert({ key: 'unit_overrides', value: next });
+  return error;
+}
+
 const LEGACY = ['semester', 'academic_year', 'flex'];
 /** Old values (semester/academic_year/flex) mean "accepts every offer"; new values are offer slugs. */
 export function acceptedOffers(v: string[] | null | undefined): string[] | null {
@@ -269,7 +289,7 @@ function mapUnitRow(r: any): Unit {
   return {
     id: r.id, code: r.code ?? null, admin_fee: r.admin_fee == null ? null : Number(r.admin_fee), property_id: r.property_id, kind: r.kind ?? r.vivin_kind ?? 'room', slug: r.slug ?? slugify(`${r.title_en ?? r.vivin_title ?? 'room'}-${r.code ?? r.id}`),
     title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, title_pt: r.title_pt ?? null, description: r.description_en ?? '', description_pt: r.description_pt ?? null, capacity: r.capacity ?? 1,
-    size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type,
+    size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type, couples_allowed: r.couples_allowed ?? null,
     light_view: r.light_view, cycle: r.cycle, offers: acceptedOffers(r.stay_types),
     photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
     rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,

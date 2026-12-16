@@ -201,7 +201,8 @@ async function geocode(props) {
     looked++;
     const r = await locate(q);
     cache[p.id] = { q, lat: r?.lat ?? null, lng: r?.lng ?? null, src: r?.src ?? 'osm', v: GEO_V };
-    console.log(`geocode ${p.code ?? p.id}: ${q} → ${r ? `${r.lat.toFixed(5)},${r.lng.toFixed(5)} (${r.src})` : 'not found'}`);
+    // the repository is public, so logs never include addresses or coordinates
+    console.log(`geocode ${p.code ?? p.id}: ${r ? r.src : 'not found'}`);
     changed++;
   }
   if (changed) await db.from('settings').upsert({ key: 'geocode', value: cache });

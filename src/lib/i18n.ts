@@ -55,7 +55,7 @@ const en = {
   // unit
   crumbs_find: 'Find a room', fully_booked: 'Fully booked', about_room: 'About this room', about_studio: 'About this studio',
   f_type: 'Type', f_bath: 'Bathroom', f_private: 'Private', f_shared: 'Shared', f_size: 'Size', f_balcony: 'Balcony', yes: 'Yes', no: 'No',
-  f_bed: 'Bed', f_light: 'Light / view', f_sleeps: 'Sleeps', one_person: '1 person', f_home: 'Home', bedrooms: '{n} bedrooms', bathrooms: '{n} bathrooms',
+  f_bed: 'Bed', f_light: 'Window', f_sleeps: 'Sleeps', one_person: '1 person', f_home: 'Home', bedrooms: '{n} bedrooms', bathrooms: '{n} bathrooms',
   f_living: 'Living room', f_elevator: 'Elevator',
   incl_h: 'Included in the rent', incl1: 'Water, electricity and gas up to €40/month', incl2: 'Unlimited internet', incl3: 'Weekly cleaning of shared areas',
   incl4: 'Bed linen and towels', incl5: 'Desk and chair', incl6: 'Building fees',
@@ -80,7 +80,9 @@ const en = {
   consent_req: 'I agree that Porta 85 uses my details to reply to this request, as described in the <a href="{p}" target="_blank">privacy policy</a>.',
   send_req: 'Send request', free_note: 'Free and with no commitment. We reply within 24 working hours.',
   add_dates: 'Add your dates to see your contract dates and every payment before you send a request.',
-  photo_open: 'Open photo', photo_prev: 'Previous photo', photo_next: 'Next photo', photos_all: 'See all {n} photos', share: 'Share', share_h: 'Share this room', share_dates: 'The link keeps your dates ({a} – {b}) and the price for them.', close: 'Close', copy_link: 'Copy link', copied: 'Copied!', more_home: 'More in this home', check_price: 'Check price', per_month: '/ month',
+  bed_single: 'Single bed', bed_double: 'Double bed', bed_queen: 'Queen bed', bed_king: 'King bed', bed_twin: 'Two single beds', bed_bunk: 'Bunk bed', bed_sofa: 'Sofa bed',
+  win_street: 'Window to the street', win_courtyard: 'Window to an inner courtyard', win_interior: 'Window to an inner shaft', win_skylight: 'Skylight', win_balcony: 'Door to a balcony', win_none: 'No window',
+  f_couples: 'Couples', photo_open: 'Open photo', photo_prev: 'Previous photo', photo_next: 'Next photo', photos_all: 'See all {n} photos', share: 'Share', share_h: 'Share this room', share_dates: 'The link keeps your dates ({a} – {b}) and the price for them.', close: 'Close', copy_link: 'Copy link', copied: 'Copied!', more_home: 'More in this home', check_price: 'Check price', per_month: '/ month',
   stay_semester: 'Semester', stay_academic_year: 'Academic year', stay_flex: 'Flexible stay',
   map_show: 'Show map', map_hide: 'Hide map', map_loading: 'Loading map…', location_h: 'Location', location_p: 'For the safety of the people who live here, we show the street and the area only. You get the exact address when your booking is confirmed.', offers_eyebrow: 'For students', offers_h: 'Stays that follow the university calendar', offers_p: 'Pick a plan and we show you the rooms free for those exact dates. Or choose your own dates: you can move in any day.',
   offer_see: 'See rooms', offer_shortcut: 'Quick dates', offer_any: 'Any dates', duration: 'Duration', offer_applied: 'Plan applied', offer_res: '{n} rooms and studios free for the {o}, {a} to {b}.',
@@ -149,7 +151,7 @@ const pt: Dict = {
   up_to_people: 'Até {n} pessoas', home_n: 'Casa com {n} quartos', from: 'desde', avg: 'média', per_month_bills: '/ mês · despesas incluídas',
   crumbs_find: 'Encontrar quarto', fully_booked: 'Sem disponibilidade', about_room: 'Sobre este quarto', about_studio: 'Sobre este estúdio',
   f_type: 'Tipo', f_bath: 'Casa de banho', f_private: 'Privada', f_shared: 'Partilhada', f_size: 'Tamanho', f_balcony: 'Varanda', yes: 'Sim', no: 'Não',
-  f_bed: 'Cama', f_light: 'Luz / vista', f_sleeps: 'Capacidade', one_person: '1 pessoa', f_home: 'Casa', bedrooms: '{n} quartos', bathrooms: '{n} casas de banho',
+  f_bed: 'Cama', f_light: 'Janela', f_sleeps: 'Capacidade', one_person: '1 pessoa', f_home: 'Casa', bedrooms: '{n} quartos', bathrooms: '{n} casas de banho',
   f_living: 'Sala de estar', f_elevator: 'Elevador',
   incl_h: 'Incluído na renda', incl1: 'Água, luz e gás até €40/mês', incl2: 'Internet ilimitada', incl3: 'Limpeza semanal das zonas comuns',
   incl4: 'Roupa de cama e toalhas', incl5: 'Secretária e cadeira', incl6: 'Condomínio',
@@ -174,7 +176,9 @@ const pt: Dict = {
   consent_req: 'Aceito que a Porta 85 use os meus dados para responder a este pedido, conforme a <a href="{p}" target="_blank">política de privacidade</a>.',
   send_req: 'Enviar pedido', free_note: 'Gratuito e sem compromisso. Respondemos em 24 horas úteis.',
   add_dates: 'Indica as datas para veres as datas do contrato e todos os pagamentos antes de enviares o pedido.',
-  photo_open: 'Abrir foto', photo_prev: 'Foto anterior', photo_next: 'Foto seguinte', photos_all: 'Ver as {n} fotos', share: 'Partilhar', share_h: 'Partilhar este quarto', share_dates: 'O link inclui as tuas datas ({a} – {b}) e o preço para elas.', close: 'Fechar', copy_link: 'Copiar link', copied: 'Copiado!', more_home: 'Mais nesta casa', check_price: 'Ver preço', per_month: '/ mês',
+  bed_single: 'Cama de solteiro', bed_double: 'Cama de casal', bed_queen: 'Cama queen', bed_king: 'Cama king', bed_twin: 'Duas camas de solteiro', bed_bunk: 'Beliche', bed_sofa: 'Sofá-cama',
+  win_street: 'Janela para a rua', win_courtyard: 'Janela para pátio interior', win_interior: 'Janela para saguão', win_skylight: 'Claraboia', win_balcony: 'Porta para varanda', win_none: 'Sem janela',
+  f_couples: 'Casais', photo_open: 'Abrir foto', photo_prev: 'Foto anterior', photo_next: 'Foto seguinte', photos_all: 'Ver as {n} fotos', share: 'Partilhar', share_h: 'Partilhar este quarto', share_dates: 'O link inclui as tuas datas ({a} – {b}) e o preço para elas.', close: 'Fechar', copy_link: 'Copiar link', copied: 'Copiado!', more_home: 'Mais nesta casa', check_price: 'Ver preço', per_month: '/ mês',
   stay_semester: 'Semestre', stay_academic_year: 'Ano letivo', stay_flex: 'Estadia flexível',
   map_show: 'Ver mapa', map_hide: 'Esconder mapa', map_loading: 'A carregar o mapa…', location_h: 'Localização', location_p: 'Por segurança de quem lá vive, mostramos só a rua e a zona. A morada exata é enviada quando a reserva é confirmada.', offers_eyebrow: 'Para estudantes', offers_h: 'Estadias ao ritmo do calendário académico', offers_p: 'Escolhe um plano e mostramos-te os quartos livres para essas datas. Ou escolhe as tuas datas: podes entrar em qualquer dia.',
   offer_see: 'Ver quartos', offer_shortcut: 'Datas rápidas', offer_any: 'Outras datas', duration: 'Duração', offer_applied: 'Plano aplicado', offer_res: '{n} quartos e estúdios livres para o {o}, de {a} a {b}.',
@@ -223,3 +227,9 @@ export function ptTitle(title: string): string {
   s = s.replace(/^(luminoso|espaçoso|acolhedor|grande) (quarto duplo|quarto individual|quarto privado|Quarto duplo|Quarto individual|Quarto privado)/i, (_, adj, n) => `${n[0].toUpperCase()}${n.slice(1)} ${adj.toLowerCase()}`);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+export const BED_CODES = ['single', 'double', 'queen', 'king', 'twin', 'bunk', 'sofa'] as const;
+export const WINDOW_CODES = ['street', 'courtyard', 'interior', 'skylight', 'balcony', 'none'] as const;
+/** Translate a bed / window code; free text written before the codes existed is shown as it is. */
+export function bedLabel(lang: Lang, v: string | null | undefined) { return v ? ((BED_CODES as readonly string[]).includes(v) ? t(lang, `bed_${v}` as any) : v) : null; }
+export function windowLabel(lang: Lang, v: string | null | undefined) { return v ? ((WINDOW_CODES as readonly string[]).includes(v) ? t(lang, `win_${v}` as any) : v) : null; }
