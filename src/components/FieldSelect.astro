@@ -1,0 +1,69 @@
+---
+// Styled dropdown for the search bar (native <select> lists cannot be styled).
+// Submits as a normal form field named `name`.
+interface Props { name: string; label: string; value?: string; options: { value: string; label: string }[]; submitOnChange?: boolean }
+const { name, label, value = '', options, submitOnChange = false } = Astro.props;
+const current = options.find((o) => o.value === value) ?? options[0];
+---
+<div class="fs" data-submit={submitOnChange ? '1' : ''}>
+  <input type="hidden" name={name} value={current.value} disabled={current.value === ''} />
+  <button type="button" class="fbox fs-btn" aria-haspopup="listbox" aria-expanded="false">
+    <span class="fbox-l">{label}</span>
+    <span class="fbox-v fs-val">{current.label}</span>
+    <svg class="fs-chev" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <ul class="fs-pop" role="listbox" aria-label={label} hidden>
+    {options.map((o) => (
+      <li role="option" tabindex="-1" data-value={o.value} aria-selected={o.value === current.value ? 'true' : 'false'}>
+        <span>{o.label}</span>
+        <svg width="14" height="11" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </li>
+    ))}
+  </ul>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.fs').forEach((root) => {
+    if (root.dataset.ready) return; root.dataset.ready = '1';
+    const btn = root.querySelector<HTMLButtonElement>('.fs-btn')!;
+    const pop = root.querySelector<HTMLElement>('.fs-pop')!;
+    const input = root.querySelector<HTMLInputElement>('input')!;
+    const val = root.querySelector<HTMLElement>('.fs-val')!;
+    const items = [...pop.querySelectorAll<HTMLLIElement>('li')];
+    const open = (v: boolean) => {
+      pop.hidden = !v; btn.classList.toggle('active', v); btn.setAttribute('aria-expanded', String(v));
+      if (v) (items.find((i) => i.getAttribute('aria-selected') === 'true') ?? items[0]).focus();
+    };
+    const choose = (li: HTMLLIElement) => {
+      items.forEach((i) => i.setAttribute('aria-selected', String(i === li)));
+      input.value = li.dataset.value ?? ''; input.disabled = input.value === '';
+      val.textContent = li.querySelector('span')!.textContent;
+      open(false); btn.focus();
+      if (root.dataset.submit) root.closest('form')?.requestSubmit();
+    };
+    btn.addEventListener('click', () => open(pop.hidden));
+    items.forEach((li) => {
+      li.addEventListener('click', () => choose(li));
+      li.addEventListener('keydown', (e) => {
+        const i = items.indexOf(li);
+        if (e.key === 'ArrowDown') { e.preventDefault(); items[Math.min(i + 1, items.length - 1)].focus(); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); items[Math.max(i - 1, 0)].focus(); }
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(li); }
+        if (e.key === 'Escape' || e.key === 'Tab') open(false);
+      });
+    });
+    document.addEventListener('click', (e) => { if (!pop.hidden && !root.contains(e.target as Node)) open(false); });
+  });
+</script>
+<style is:global>
+  .fs { position: relative; min-width: 0; display: grid; }
+  .fs-btn { width: 100%; padding-right: 40px; }
+  .fs-chev { position: absolute; right: 16px; top: 50%; margin-top: -4px; color: var(--floresta); transition: transform .15s; }
+  .fs-btn.active .fs-chev { transform: rotate(180deg); }
+  .fs-pop { position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; min-width: 100%; width: max-content; list-style: none; margin: 0; padding: 6px; background: #fff; border-radius: 16px; border: 1px solid var(--linhas); box-shadow: 0 16px 48px rgba(18,58,43,.16); }
+  .fs-pop[hidden] { display: none; }
+  .fs-pop li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 14px; border-radius: 10px; cursor: pointer; font-weight: 500; color: var(--floresta); outline: none; }
+  .fs-pop li:hover, .fs-pop li:focus { background: var(--campo); }
+  .fs-pop li svg { opacity: 0; color: var(--floresta); }
+  .fs-pop li[aria-selected='true'] { background: var(--menta); font-weight: 700; }
+  .fs-pop li[aria-selected='true'] svg { opacity: 1; }
+</style>

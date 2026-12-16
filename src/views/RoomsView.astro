@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
+import FieldSelect from '../components/FieldSelect.astro';
 import PriceRange from '../components/PriceRange.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
@@ -41,13 +42,7 @@ const loc = locale(lang);
         <DateRange lang={lang} valueIn={q.checkIn ?? ''} valueOut={q.checkOut ?? ''} />
         {offer && <input type="hidden" name="offer" value={offer.slug} />}
         <PriceRange lang={lang} min={q.minBudget} max={q.maxBudget} />
-        <label class="fbox fsel"><span class="fbox-l">{t(lang, 'type')}</span>
-          <select name="kind">
-            <option value="">{t(lang, 'type_all')}</option>
-            <option value="room" selected={q.kind === 'room'}>{t(lang, 'rooms')}</option>
-            <option value="studio" selected={q.kind === 'studio'}>{t(lang, 'studios')}</option>
-          </select>
-        </label>
+        <FieldSelect name="kind" label={t(lang, 'type')} value={q.kind ?? ''} options={[{ value: '', label: t(lang, 'type_all') }, { value: 'room', label: t(lang, 'rooms') }, { value: 'studio', label: t(lang, 'studios') }]} />
         <label class="tchip bath"><input type="checkbox" name="bath" value="1" checked={q.bathroom} /><span class="tick"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>{t(lang, 'private_bath')}</span></label>
         <button class="btn btn-primary btn-search" type="submit">{t(lang, 'search')}</button>
       </form>

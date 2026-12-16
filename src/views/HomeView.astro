@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
+import FieldSelect from '../components/FieldSelect.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
 import { search } from '../lib/search';
@@ -23,7 +24,7 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
         <p class="lead">{t(lang, 'home_lead')}</p>
         <form class="quick-search searchbar" action={lp(lang, '/rooms')} method="get">
           <DateRange lang={lang} />
-          <label class="fbox fsel"><span class="fbox-l">{t(lang, 'type')}</span><select name="kind"><option value="">{t(lang, 'type_all')}</option><option value="room">{t(lang, 'rooms')}</option><option value="studio">{t(lang, 'studios')}</option></select></label>
+          <FieldSelect name="kind" label={t(lang, 'type')} value={''} options={[{ value: '', label: t(lang, 'type_all') }, { value: 'room', label: t(lang, 'rooms') }, { value: 'studio', label: t(lang, 'studios') }]} />
           <button class="btn btn-primary btn-search" type="submit">{t(lang, 'nav_find')}</button>
         </form>
         <p class="small muted">{t(lang, 'home_count', { n: units.length })}</p>
