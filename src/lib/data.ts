@@ -173,9 +173,13 @@ export async function listFaqs(lang = 'en') {
 
 /** "Double bedroom in Saldanha" → "Saldanha"; "… in Alameda, Lisbon" → "Alameda". */
 export function neighbourhoodFrom(title?: string | null): string | null {
-  const m = title?.match(/\bin ([^,]+?)(,|$)/i);
-  const n = m?.[1]?.trim();
-  return n && !/^lisbon$/i.test(n) ? n : null;
+  if (!title) return null;
+  const parts = title.split(/\s+in\s+/i);
+  if (parts.length < 2) return null;
+  let n = parts[parts.length - 1].split(',')[0];
+  n = n.split(/\s+(close to|near|next to|perto)\s+/i)[0].trim();
+  if (/^(lisbon|lisboa)$/i.test(n) || /\bapartment|bedroom|house\b/i.test(n)) return null;
+  return n || null;
 }
 
 function mapUnitRow(r: any): Unit {
