@@ -1,0 +1,25 @@
+// Prints an anonymous summary of what the Vivin sync stored (no personal data, no secrets).
+import { createClient } from '@supabase/supabase-js';
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const { data: units } = await db.from('units').select('id,kind,rent_type,rent_by_month,cycle,private_bathroom,capacity,photos,available_from,blocks,min_stay_months,deposit,admin_fee,status,vivin_raw');
+const { data: props } = await db.from('properties').select('id,photos,vivin_raw');
+const count = (f) => units.reduce((m, u) => { const k = String(f(u)); m[k] = (m[k] || 0) + 1; return m; }, {});
+console.log('units', units.length, 'properties', props.length);
+console.log('rent_type', count((u) => u.rent_type));
+console.log('cycle', count((u) => u.cycle));
+console.log('private_bathroom', count((u) => u.private_bathroom));
+console.log('capacity', count((u) => u.capacity));
+console.log('with photos', units.filter((u) => u.photos?.length).length, '| props with photos', props.filter((p) => p.photos?.length).length);
+console.log('with blocks', units.filter((u) => u.blocks?.length).length, '| status', count((u) => u.status));
+console.log('min_stay', count((u) => u.min_stay_months), '| deposit set', units.filter((u) => u.deposit != null).length, '| admin_fee', count((u) => u.admin_fee));
+console.log('listing matched', units.filter((u) => Object.keys(u.vivin_raw?.listing ?? {}).length).length);
+const r = units.find((u) => u.vivin_raw?.room)?.vivin_raw;
+console.log('room keys', Object.keys(r?.room ?? {}).join(','));
+console.log('room.type values', count((u) => u.vivin_raw?.room?.type));
+console.log('listing keys', Object.keys(r?.listing ?? {}).join(','));
+console.log('property keys', Object.keys(props[0]?.vivin_raw ?? {}).join(','));
+console.log('facilities sample', JSON.stringify(props[0]?.vivin_raw?.facilities ?? null).slice(0, 300));
+console.log('room facilities sample', JSON.stringify(r?.room?.facilities ?? null).slice(0, 300));
+console.log('paymentPlan sample', JSON.stringify(r?.room?.paymentPlan ?? null).slice(0, 300));
+console.log('leaseTerms sample', JSON.stringify(r?.room?.leaseTerms ?? null).slice(0, 300));
+console.log('ids sample', units.slice(0, 8).map((u) => u.id).join(' '));
