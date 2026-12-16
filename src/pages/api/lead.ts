@@ -2,9 +2,10 @@ import type { APIRoute } from 'astro';
 import { ENV } from '../../lib/env';
 import { db, hasDb, getUnit, listUnits, pricingOf, pricingRules, getSetting, todayISO, stayConfig } from '../../lib/data';
 import { buildPaymentPlan, contractDates, isFree } from '../../lib/pricing';
-import { sendMail, planHtml, wrap, esc } from '../../lib/mail';
+import { sendMail } from '../../lib/mail';
+import { bookingInternal, bookingCustomer, contactInternal, contactCustomer, type EmailCtx } from '../../lib/emails';
 import { fmtDate } from '../../lib/search';
-import { t, type Lang } from '../../lib/i18n';
+import { t, ptTitle, type Lang } from '../../lib/i18n';
 
 export const POST: APIRoute = async ({ request, redirect, url }) => {
   const f = await request.formData();
@@ -64,24 +65,16 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   }
 
   const notify = await getSetting('notify_email', 'reservations@porta85.com');
-  const adminLink = `${base}/admin/leads/${leadId}`;
+  const ctx: EmailCtx = { base, lang, name, email, phone: row.whatsapp, message: row.message, profile: row.profile, organisation: row.organisation, heard: row.heard_from, adminLink: `${base}/admin/leads/${leadId}` };
   if (kind === 'booking' && unit && plan) {
-    const subject = `[Novo pedido] ${unit.code ?? unit.id} · ${fmtDate(checkIn)} → ${fmtDate(checkOut)} · ${name}`;
-    const details = `<p><strong>${esc(name)}</strong> · ${esc(email)}${row.whatsapp ? ' · ' + esc(row.whatsapp) : ''}</p>
-<p>${esc(unit.title)} (${esc(unit.code ?? unit.id)}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay ?? '—')} · Idioma: ${lang.toUpperCase()}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
-${row.message ? `<p>Mensagem: ${esc(row.message)}</p>` : ''}${planHtml(plan)}<p><a href="${adminLink}">Abrir no back office</a></p>`;
-    await sendMail({ to: notify, subject, html: wrap(details), replyTo: email });
-    const first = esc(name.split(' ')[0]);
-    await sendMail({
-      to: email,
-      subject: lang === 'pt' ? `Recebemos o teu pedido – ${unit.title}` : `We've received your request – ${unit.title}`,
-      html: wrap(lang === 'pt'
-        ? `<p>Olá ${first},</p><p>Obrigado pelo teu pedido para <strong>${esc(unit.title)}</strong>. Fica aqui o resumo. Respondemos em 24 horas úteis.</p>${planHtml(plan, 'pt')}<p>Isto é um pedido, ainda não é uma reserva: não há nada a pagar agora. Se tiveres alguma dúvida, responde a este email ou escreve-nos no WhatsApp.</p><p>Até breve,<br>Equipa Porta 85</p>`
-        : `<p>Hi ${first},</p><p>Thank you for your request for <strong>${esc(unit.title)}</strong>. Here is a summary. We'll get back to you within 24 working hours.</p>${planHtml(plan)}<p>This is a request, not a booking yet: nothing to pay now. If you have any question, just reply to this email or write to us on WhatsApp.</p><p>See you soon,<br>The Porta 85 team</p>`),
-      replyTo: notify,
-    });
+    const b = { ...ctx, unit, plan, checkIn, checkOut, persons, stay };
+    const a = bookingInternal(b), c = bookingCustomer(b);
+    await sendMail({ to: notify, replyTo: email, ...a });
+    await sendMail({ to: email, replyTo: notify, ...c });
   } else {
-    await sendMail({ to: notify, subject: `[Contacto] ${name}`, html: wrap(`<p><strong>${esc(name)}</strong> · ${esc(email)}</p><p>${esc(row.message)}</p><p><a href="${adminLink}">Abrir no back office</a></p>`), replyTo: email });
+    const a = contactInternal(ctx), c = contactCustomer(ctx);
+    await sendMail({ to: notify, replyTo: email, ...a });
+    await sendMail({ to: email, replyTo: notify, ...c });
   }
   return redirect(`${back}?sent=1${kind === 'booking' ? '#book' : ''}`, 303);
 };

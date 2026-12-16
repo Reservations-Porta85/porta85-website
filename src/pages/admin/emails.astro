@@ -1,0 +1,61 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { listUnits, pricingOf, pricingRules, stayConfig, getSetting, todayISO } from '../../lib/data';
+import { buildPaymentPlan, nextOffer } from '../../lib/pricing';
+import { sendMail } from '../../lib/mail';
+import { bookingInternal, bookingCustomer, contactInternal, contactCustomer, type EmailCtx } from '../../lib/emails';
+import { ENV } from '../../lib/env';
+
+const base = Astro.url.origin;
+const configured = Boolean(ENV.RESEND_API_KEY && ENV.MAIL_FROM);
+const notify = await getSetting('notify_email', 'reservations@porta85.com');
+const lang = Astro.url.searchParams.get('lang') === 'en' ? 'en' : 'pt';
+
+// sample request: first published unit, next academic year
+const [units, rules, cfg] = await Promise.all([listUnits(), pricingRules(), stayConfig()]);
+const unit = units[0];
+const today = todayISO();
+const off = cfg.offers.find((o) => o.active) ;
+const dates = off ? nextOffer(off, today) : { start: today, end: today };
+const plan = unit ? buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn: dates.start, checkOut: dates.end, today, tiers: cfg.tiers, offers: cfg.offers, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 }) : null;
+const ctx: EmailCtx = { base, lang, name: 'Ana Silva', email: 'ana.silva@example.com', phone: '+351 912 345 678', message: 'Olá! Posso visitar antes?', profile: 'student', organisation: 'Universidade de Lisboa', heard: 'Instagram', adminLink: `${base}/admin/leads` };
+const mails = unit && plan ? [
+  { who: 'Para a equipa · pedido de reserva', ...bookingInternal({ ...ctx, unit, plan, checkIn: dates.start, checkOut: dates.end, persons: 1, stay: off?.name_pt ?? null }) },
+  { who: `Para o cliente (${lang.toUpperCase()}) · pedido de reserva`, ...bookingCustomer({ ...ctx, unit, plan, checkIn: dates.start, checkOut: dates.end, persons: 1, stay: null }) },
+  { who: 'Para a equipa · mensagem de contacto', ...contactInternal(ctx) },
+  { who: `Para o cliente (${lang.toUpperCase()}) · mensagem de contacto`, ...contactCustomer(ctx) },
+] : [];
+
+let msg = '';
+if (Astro.request.method === 'POST') {
+  const r = await sendMail({ to: notify, subject: '[Teste] Email do site Porta 85', html: mails[1]?.html ?? '<p>Teste</p>' });
+  msg = r.dryRun ? 'Os emails ainda não estão ligados (falta RESEND_API_KEY e MAIL_FROM no Cloudflare). Nada foi enviado.'
+    : r.ok ? `Email de teste enviado para ${notify}. Vê a caixa de entrada (e o spam).`
+    : `Erro do Resend: ${r.error}`;
+}
+---
+<Admin title="Emails">
+  <p class={configured ? 'alert alert-ok' : 'alert alert-err'}>
+    {configured ? <>Emails ligados. Remetente: <strong>{ENV.MAIL_FROM}</strong>. Notificações para <strong>{notify}</strong>.</> : <>Emails ainda <strong>não estão ligados</strong>: os pedidos ficam gravados aqui no back office, mas ninguém recebe email. Faltam as chaves do Resend no Cloudflare.</>}
+  </p>
+  {msg && <p class={msg.startsWith('Erro') || msg.startsWith('Os emails') ? 'alert alert-err' : 'alert alert-ok'}>{msg}</p>}
+  <div class="toolbar">
+    <form method="post"><button class="btn btn-primary" style="padding:.5em 1.1em">Enviar email de teste para {notify}</button></form>
+    <span style="flex:1"></span>
+    <a class={`btn ${lang === 'pt' ? 'btn-green' : 'btn-outline'}`} style="padding:.4em 1em" href="?lang=pt">Cliente em PT</a>
+    <a class={`btn ${lang === 'en' ? 'btn-green' : 'btn-outline'}`} style="padding:.4em 1em" href="?lang=en">Cliente em EN</a>
+  </div>
+  <p class="muted small">Pré-visualização com dados de exemplo ({unit?.code ?? '—'}, {dates.start} → {dates.end}).</p>
+  <div class="mail-grid">
+    {mails.map((m) => (
+      <div class="panel" style="padding:16px">
+        <p class="small muted" style="margin:0">{m.who}</p>
+        <p style="margin:4px 0 10px"><strong>Assunto:</strong> {m.subject}</p>
+        <iframe srcdoc={m.html} title={m.subject} loading="lazy" style="width:100%;height:640px;border:1px solid var(--linhas);border-radius:12px;background:#fff"></iframe>
+      </div>
+    ))}
+  </div>
+</Admin>
+<style>
+  .mail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+</style>
