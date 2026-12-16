@@ -5,12 +5,12 @@ import { t, lp, altPath, type Lang } from '../lib/i18n';
 interface Props { title: string; description?: string; image?: string; bookbar?: boolean; noindex?: boolean; lang?: Lang }
 const { lang = 'en', title, image, bookbar = false, noindex = false } = Astro.props;
 const description = Astro.props.description ?? t(lang, 'meta_default');
-const site = Astro.site ?? Astro.url;
+const site = Astro.url;
 const enUrl = new URL(altPath(Astro.url, 'en').split('?')[0], site).toString();
 const ptUrl = new URL(altPath(Astro.url, 'pt').split('?')[0], site).toString();
 const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
-const pageUrl = new URL(Astro.url.pathname + Astro.url.search, Astro.site ?? Astro.url).toString();
-const ogImage = image ?? new URL('/og-default.png', Astro.site ?? Astro.url).toString();
+const pageUrl = new URL(Astro.url.pathname + Astro.url.search, Astro.url.origin).toString();
+const ogImage = image ?? new URL('/og-default.png', Astro.url.origin).toString();
 const waText = encodeURIComponent(`${t(lang, 'wa_hello')} ${pageUrl}`);
 const fullTitle = title.includes('Porta 85') ? title : `${title} · Porta 85`;
 ---

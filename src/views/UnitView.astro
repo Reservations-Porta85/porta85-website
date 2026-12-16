@@ -57,8 +57,10 @@ const sameHome = all.filter((x) => x.property?.building_slug === u.property?.bui
 
 const photos = [...(u.photos ?? []), ...(u.property?.photos ?? [])];
 const kindLabel = u.kind === 'studio' ? t(lang, 'studio') : t(lang, 'private_room');
-const pageUrl = new URL(Astro.url.pathname, Astro.site ?? Astro.url).toString();
-const shareText = encodeURIComponent(`${title} · Porta 85 · ${t(lang, 'from')} ${eur(fromPrice(u, today))}${t(lang, 'per_month')} ${pageUrl}`);
+const pageUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+// one link for everything: the page, with the chosen dates when there is a price for them
+const shareUrl = (() => { const x = new URL(pageUrl); if (checkIn && checkOut && plan) { x.searchParams.set('in', checkIn); x.searchParams.set('out', checkOut); if (persons > 1) x.searchParams.set('persons', String(persons)); } return x.toString(); })();
+const shareHost = new URL(pageUrl).host;
 const cycleText = t(lang, `cycle_${u.cycle}` as any);
 const yn = (v: boolean | null | undefined) => (v ? t(lang, 'yes') : v === false ? t(lang, 'no') : null);
 const features = [
@@ -88,7 +90,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
       <article>
         <p class="eyebrow">{kindLabel} · {u.property?.neighbourhood ?? 'Lisboa'}</p>
         <h1>{title}</h1>
-        <p><span class={`tag ${isNow(moveIn) ? '' : 'sol'}`}>{moveIn ? (isNow(moveIn) ? t(lang, 'avail_now') : t(lang, 'avail_from', { d: fmtDate(moveIn, undefined, loc) })) : t(lang, 'fully_booked')}</span></p>
+        <p class="title-row"><button type="button" class="share-icon" data-share-open aria-label={t(lang, 'share')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg><span>{t(lang, 'share')}</span></button><span class={`tag ${isNow(moveIn) ? '' : 'sol'}`}>{moveIn ? (isNow(moveIn) ? t(lang, 'avail_now') : t(lang, 'avail_from', { d: fmtDate(moveIn, undefined, loc) })) : t(lang, 'fully_booked')}</span></p>
         {(lang === 'pt' ? (u.description_pt || u.description) : u.description) && <p class="pre">{lang === 'pt' ? (u.description_pt || u.description) : u.description}</p>}
 
         <h2 class="h3">{u.kind === 'studio' ? t(lang, 'about_studio') : t(lang, 'about_room')}</h2>
@@ -175,9 +177,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
             {!plan && !problem && <p class="small muted">{t(lang, 'add_dates')}</p>}
           </>
         )}
-        <div class="share small">
-          {t(lang, 'share')}: <a href={`https://wa.me/?text=${shareText}`} rel="noopener">WhatsApp</a> · <a href={`mailto:?subject=${encodeURIComponent(title + ' · Porta 85')}&body=${shareText}`}>Email</a> · <button type="button" class="linklike" data-copy={pageUrl} data-done={t(lang, 'copied')}>{t(lang, 'copy_link')}</button>
-        </div>
+        <div class="share-row"><button type="button" class="btn btn-outline share-open" data-share-open><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>{t(lang, 'share')}</button></div>
       </aside>
     </div>
 
@@ -189,10 +189,37 @@ const here = lp(lang, `/rooms/${u.slug}`);
     )}
   </div>
   <div class="bookbar"><div><strong>{t(lang, 'from')} {eur(fromPrice(u, today))}</strong><span class="small muted"> {t(lang, 'per_month')}</span></div><a class="btn btn-primary" href="#book">{t(lang, 'check_price')}</a></div>
+  <dialog class="share-dlg" id="share-dlg" aria-labelledby="share-h">
+    <form method="dialog" class="share-close-f"><button class="share-x" aria-label={t(lang, 'close')}>×</button></form>
+    <h2 id="share-h" class="h3">{t(lang, 'share_h')}</h2>
+    <div class="share-card">
+      {photos[0] ? <img src={photos[0]} alt="" /> : <div class="share-ph"><img src="/brand/logo-light-bg.svg" alt="" /></div>}
+      <div class="share-meta">
+        <span class="small muted">{shareHost}</span>
+        <strong>{title} · Porta 85</strong>
+        <span class="small muted">{kindLabel} · {u.property?.neighbourhood ?? 'Lisboa'} · {t(lang, 'from')} {eur(fromPrice(u, today))}{t(lang, 'per_month')}</span>
+      </div>
+    </div>
+    {checkIn && checkOut && plan && <p class="small muted">{t(lang, 'share_dates', { a: fmtDate(checkIn, undefined, loc), b: fmtDate(checkOut, undefined, loc) })}</p>}
+    <div class="share-link">
+      <input type="text" readonly value={shareUrl} aria-label={t(lang, 'share')} id="share-url" />
+      <button type="button" class="btn btn-primary" id="share-copy" data-done={t(lang, 'copied')} data-label={t(lang, 'copy_link')}>{t(lang, 'copy_link')}</button>
+    </div>
+  </dialog>
 </Base>
 <script>
   document.getElementById('dates-form')?.addEventListener('dr:change', (e) => (e.currentTarget as HTMLFormElement).requestSubmit());
-  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((b) => b.addEventListener('click', () => { navigator.clipboard.writeText(b.dataset.copy!); b.textContent = b.dataset.done!; }));
+  const dlg = document.getElementById('share-dlg') as HTMLDialogElement | null;
+  document.querySelectorAll('[data-share-open]').forEach((b) => b.addEventListener('click', () => dlg?.showModal()));
+  dlg?.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+  const copyBtn = document.getElementById('share-copy') as HTMLButtonElement | null;
+  const urlInput = document.getElementById('share-url') as HTMLInputElement | null;
+  urlInput?.addEventListener('focus', () => urlInput.select());
+  copyBtn?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(urlInput!.value); } catch { urlInput!.select(); document.execCommand('copy'); }
+    copyBtn.textContent = copyBtn.dataset.done!;
+    setTimeout(() => (copyBtn.textContent = copyBtn.dataset.label!), 2000);
+  });
 </script>
 <style>
   .unit { padding-top: 20px; }
@@ -225,7 +252,23 @@ const here = lp(lang, `/rooms/${u.slug}`);
   .more { margin-bottom: 14px; } .more summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
   .hp { position: absolute; left: -9999px; }
   .center { text-align: center; margin-top: 8px; }
-  .share { margin-top: 18px; border-top: 1px solid var(--linhas); padding-top: 12px; color: var(--cinza); }
+  .share-row { margin-top: 16px; border-top: 1px solid var(--linhas); padding-top: 14px; }
+  .share-open { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-direction: row-reverse; justify-content: flex-end; }
+  .share-icon { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: #fff; border: 1px solid var(--linhas); border-radius: 999px; padding: .35em .9em; font: inherit; font-weight: 600; font-size: .85rem; color: var(--floresta); cursor: pointer; }
+  .share-icon:hover { border-color: var(--verde); }
+  .share-dlg { border: 0; border-radius: 20px; padding: 24px; width: min(460px, calc(100vw - 32px)); color: var(--floresta); box-shadow: 0 20px 60px rgba(18,58,43,.25); }
+  .share-dlg::backdrop { background: rgba(18,58,43,.45); }
+  .share-dlg h2 { margin: 0 0 14px; }
+  .share-close-f { position: absolute; top: 10px; right: 12px; margin: 0; }
+  .share-x { border: 0; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--cinza); }
+  .share-card { border: 1px solid var(--linhas); border-radius: 14px; overflow: hidden; margin-bottom: 12px; background: var(--fundo); }
+  .share-card > img, .share-ph { width: 100%; aspect-ratio: 1.91 / 1; object-fit: cover; display: block; }
+  .share-ph { background: var(--menta); display: grid; place-items: center; } .share-ph img { width: 30%; }
+  .share-meta { display: grid; gap: 2px; padding: 10px 14px 12px; }
+  .share-link { display: flex; gap: 8px; }
+  .share-link input { flex: 1; min-width: 0; font-size: .85rem; }
+  .share-link .btn { white-space: nowrap; }
   .linklike { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
   .bookbar { display: none; }
   @media (max-width: 960px) {
