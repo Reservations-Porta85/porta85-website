@@ -1,7 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
-import { db, slugify } from '../../lib/data';
-import { parseCsv, yes, yesNo, numOrNull } from '../../lib/csv';
+import { db, slugify, saveOverrides, type UnitOverride } from '../../lib/data';
+import { readTable, yes, yesNo, numOrNull, kindCode, bedCode, windowCode } from '../../lib/csv';
 
 type Report = { ok: string[]; errors: string[] };
 let report: Report | null = null;
@@ -14,9 +14,10 @@ if (Astro.request.method === 'POST') {
 
   if (action === 'properties' || action === 'units') {
     const file = f.get('file') as File | null;
-    if (!file || !file.size) report.errors.push('Escolhe um ficheiro CSV.');
+    if (!file || !file.size) report.errors.push('Escolhe um ficheiro (Excel .xlsx ou CSV).');
     else {
-      const rows = parseCsv(await file.text());
+      const rows = await readTable(file, action === 'properties' ? 'Casas' : 'Quartos');
+      const overrides: Record<string, UnitOverride> = {};
       const ids = rows.map((r) => r.id).filter(Boolean);
       const table = action === 'properties' ? 'properties' : 'units';
       // rows can use the Vivin code (e.g. ABR15_1_3) or the internal id
@@ -44,7 +45,8 @@ if (Astro.request.method === 'POST') {
             }
           }
           const upd: Record<string, unknown> = {
-            bathrooms_count: numOrNull(r.bathrooms), has_living_room: yesNo(r.living_room),
+            ...(r.bathrooms ? { bathrooms_count: numOrNull(r.bathrooms) } : {}),
+            ...(r.living_room ? { has_living_room: yesNo(r.living_room) } : {}),
             ...(r.description ? { description_en: r.description } : {}),
             ...(r.description_pt ? { description_pt: r.description_pt } : {}),
             ...(r.neighbourhood ? { neighbourhood: r.neighbourhood } : {}),
@@ -55,9 +57,16 @@ if (Astro.request.method === 'POST') {
           }
           report.ok.push(`${line}: ${r.building ? 'edifício ' + r.building : 'ok'}`);
         } else {
-          const kind = ['room', 'studio', 'apartment'].includes(r.kind) ? r.kind : null;
+          const kind = kindCode(r.kind);
           const cycle = ['fortnightly', 'monthly', 'daily'].includes(r.cycle) ? r.cycle : null;
-          if (r.kind && !kind) { report.errors.push(`${line}: kind deve ser room, studio ou apartment.`); continue; }
+          if (kind === 'invalid') { report.errors.push(`${line}: Tipo deve ser Quarto, Estúdio ou Apartamento.`); continue; }
+          const id = resolve.get(r.id)!;
+          // bathroom, area and couples come from Vivin every 30 min, so manual values are kept apart
+          const o: UnitOverride = {};
+          if (r.private_bathroom) o.private_bathroom = yes(r.private_bathroom);
+          if (numOrNull(r.size_m2) != null) o.size_m2 = numOrNull(r.size_m2)!;
+          if (r.couples) o.couples_allowed = yes(r.couples);
+          if (Object.keys(o).length) overrides[id] = o;
           const upd: Record<string, unknown> = {
             ...(r.publish != null && r.publish !== '' ? { published: yes(r.publish) } : {}),
             ...(kind ? { kind } : {}),
@@ -66,19 +75,21 @@ if (Astro.request.method === 'POST') {
             ...(r.title_pt ? { title_pt: r.title_pt } : {}),
             ...(r.description ? { description_en: r.description } : {}),
             ...(r.description_pt ? { description_pt: r.description_pt } : {}),
-            ...(r.private_bathroom ? { private_bathroom: yesNo(r.private_bathroom) } : {}),
-            ...(r.size_m2 ? { size_m2: numOrNull(r.size_m2) } : {}),
             ...(r.balcony ? { balcony: yesNo(r.balcony) } : {}),
-            ...(r.bed ? { bed_type: r.bed } : {}),
-            ...(r.light_view ? { light_view: r.light_view } : {}),
+            ...(r.bed ? { bed_type: bedCode(r.bed) } : {}),
+            ...(r.light_view ? { light_view: windowCode(r.light_view) } : {}),
             ...(r.featured ? { featured: yes(r.featured) } : {}),
           };
           if (!dryRun) {
-            const { error } = await db().from('units').update(upd).eq('id', resolve.get(r.id)!);
+            const { error } = await db().from('units').update(upd).eq('id', id);
             if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
           }
           report.ok.push(`${line}: ${r.publish ? (yes(r.publish) ? 'publicado' : 'não publicado') : 'conteúdo atualizado'}`);
         }
+      }
+      if (!dryRun && Object.keys(overrides).length) {
+        const err = await saveOverrides(overrides);
+        if (err) report.errors.push(`Casa de banho / área / casais: ${err.message}`);
       }
       if (dryRun) report.ok.unshift(`Verificação: ${rows.length} linhas lidas. Nada foi gravado ainda.`);
     }
@@ -122,19 +133,20 @@ if (Astro.request.method === 'POST') {
     </div>
   )}
   <div style="display:grid;gap:20px;max-width:760px">
+    <p class="alert alert-ok" style="margin:0">Para rever tudo de uma vez: usa o Excel de revisão. Importa o mesmo ficheiro duas vezes, em 1 (Casas) e em 2 (Quartos). Primeiro sem "Gravar" para verificar, depois com "Gravar".</p>
     <form method="post" enctype="multipart/form-data" class="panel">
-      <h3>1. Casas e edifícios (properties.csv)</h3>
+      <h3>1. Casas (folha "Casas" do Excel, ou properties.csv)</h3>
       <p class="small muted">Colunas: <code>id</code> (código da casa no Vivin, ex. ABR15_1), <code>building</code>, <code>building_address</code>, <code>neighbourhood</code>, <code>elevator</code>, <code>bathrooms</code>, <code>living_room</code>, <code>description</code>, <code>building_description</code>. Várias properties com o mesmo <code>building</code> ficam agrupadas.</p>
       <input type="hidden" name="action" value="properties" />
-      <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
+      <div class="field"><input type="file" name="file" accept=".xlsx,.csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
       <button class="btn btn-primary">Importar casas</button> <a class="small" href="/admin/export/properties.csv">Exportar casas atuais (para rever)</a>
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
-      <h3>2. Quartos e estúdios (units.csv)</h3>
+      <h3>2. Quartos e estúdios (folha "Quartos" do Excel, ou units.csv)</h3>
       <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não; se ficar vazio não mexe), <code>kind</code> (room/studio), <code>title</code>, <code>title_pt</code>, <code>description</code>, <code>description_pt</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>featured</code>.</p>
       <input type="hidden" name="action" value="units" />
-      <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
+      <div class="field"><input type="file" name="file" accept=".xlsx,.csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
       <button class="btn btn-primary">Importar quartos</button> <a class="small" href="/admin/export/units.csv">Exportar quartos atuais (para rever)</a>
     </form>

@@ -1,6 +1,7 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db, stayConfig, acceptedOffers } from '../../../lib/data';
+import { db, stayConfig, acceptedOffers, getSetting, saveOverrides, type UnitOverride } from '../../../lib/data';
+import { t, BED_CODES, WINDOW_CODES } from '../../../lib/i18n';
 const id = Astro.params.id!;
 const cfg = await stayConfig();
 let msg = '';
@@ -29,7 +30,17 @@ if (Astro.request.method === 'POST') {
     published: f.get('published') === 'on', featured: f.get('featured') === 'on',
     photos, updated_at: new Date().toISOString(),
   }).eq('id', id);
-  msg = error ? `Erro ao gravar: ${error.message}` : 'Alterações gravadas.';
+  // bathroom / area / couples: manual values kept apart from the Vivin sync ("" = use Vivin)
+  const ov: UnitOverride = {};
+  const all = (await getSetting<Record<string, UnitOverride>>('unit_overrides', {})) ?? {};
+  const pb = String(f.get('ov_bath') ?? ''), sz = String(f.get('ov_size') ?? '').replace(',', '.'), cp = String(f.get('ov_couples') ?? '');
+  const next: any = { ...(all[id] ?? {}) };
+  if (pb === '') delete next.private_bathroom; else next.private_bathroom = pb === 'yes';
+  if (sz === '' || isNaN(Number(sz))) delete next.size_m2; else next.size_m2 = Number(sz);
+  if (cp === '') delete next.couples_allowed; else next.couples_allowed = cp === 'yes';
+  all[id] = next; Object.assign(ov, next);
+  const { error: e2 } = await db().from('settings').upsert({ key: 'unit_overrides', value: all });
+  msg = error || e2 ? `Erro ao gravar: ${(error ?? e2)!.message}` : 'Alterações gravadas.';
 }
 const { data: u } = await db().from('units').select('*, property:properties(id,code,name)').eq('id', id).maybeSingle();
 if (!u) return Astro.redirect('/admin/portfolio');
@@ -37,7 +48,10 @@ const ownPhotos: string[] = u.photos ?? [];
 const vivinPhotos: string[] = u.vivin_photos ?? [];
 const acc = acceptedOffers(u.stay_types);
 const accepts = (slug: string) => !acc || acc.includes(slug);
-const tri = (v: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : '');
+const tri = (v: boolean | null | undefined) => (v === true ? 'yes' : v === false ? 'no' : '');
+const ovAll = (await getSetting<Record<string, UnitOverride>>('unit_overrides', {})) ?? {};
+const ovU = ovAll[id] ?? {};
+const sim = (v: boolean | null | undefined) => (v === true ? 'Sim' : v === false ? 'Não' : 'não indicado');
 ---
 <Admin title={`Editar ${u.code ?? u.id}`}>
   <p><a href="/admin/portfolio">← Portefólio</a> · Casa <a href={`/admin/properties/${u.property?.id}`}>{u.property?.code ?? u.property?.name}</a></p>
@@ -55,8 +69,19 @@ const tri = (v: boolean | null) => (v === true ? 'yes' : v === false ? 'no' : ''
           {['room', 'studio', 'apartment'].map((k) => <option value={k} selected={u.kind === k}>{({ room: 'Quarto', studio: 'Estúdio', apartment: 'Apartamento' } as any)[k]}</option>)}
         </select>
       </label>
-      <label>Cama<input name="bed_type" value={u.bed_type ?? ''} placeholder="ex.: Double bed / Cama de casal" /></label>
-      <label>Luz / vista<input name="light_view" value={u.light_view ?? ''} placeholder="ex.: Street view, lots of light" /></label>
+      <label>Cama
+        <select name="bed_type"><option value="">Não indicar</option>{BED_CODES.map((c) => <option value={c} selected={u.bed_type === c}>{t('pt', `bed_${c}` as any)}</option>)}{u.bed_type && !(BED_CODES as readonly string[]).includes(u.bed_type) && <option value={u.bed_type} selected>{u.bed_type}</option>}</select>
+      </label>
+      <label>Janela
+        <select name="light_view"><option value="">Não indicar</option>{WINDOW_CODES.map((c) => <option value={c} selected={u.light_view === c}>{t('pt', `win_${c}` as any)}</option>)}{u.light_view && !(WINDOW_CODES as readonly string[]).includes(u.light_view) && <option value={u.light_view} selected>{u.light_view}</option>}</select>
+      </label>
+      <label>Casa de banho privada <span class="small muted">(Vivin: {sim(u.private_bathroom)})</span>
+        <select name="ov_bath"><option value="" selected={tri(ovU.private_bathroom) === ''}>Usar o Vivin</option><option value="yes" selected={tri(ovU.private_bathroom) === 'yes'}>Sim</option><option value="no" selected={tri(ovU.private_bathroom) === 'no'}>Não</option></select>
+      </label>
+      <label>Área m² <span class="small muted">(Vivin: {u.size_m2 ?? '—'})</span><input name="ov_size" inputmode="decimal" value={ovU.size_m2 ?? ''} placeholder="Vazio = usar o Vivin" /></label>
+      <label>Aceita casais <span class="small muted">(Vivin: {sim(u.couples_allowed)})</span>
+        <select name="ov_couples"><option value="" selected={tri(ovU.couples_allowed) === ''}>Usar o Vivin</option><option value="yes" selected={tri(ovU.couples_allowed) === 'yes'}>Sim</option><option value="no" selected={tri(ovU.couples_allowed) === 'no'}>Não</option></select>
+      </label>
       <label>Varanda
         <select name="balcony"><option value="" selected={tri(u.balcony) === ''}>Não indicar</option><option value="yes" selected={tri(u.balcony) === 'yes'}>Sim</option><option value="no" selected={tri(u.balcony) === 'no'}>Não</option></select>
       </label>
