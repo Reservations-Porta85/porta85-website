@@ -147,10 +147,12 @@ export async function listUnits(): Promise<Unit[]> {
     const u = mapUnitRow(r);
     const g = geo?.[u.property_id];
     if (u.property && g?.lat != null && g?.lng != null) {
-      u.property.lat = g.lat;
-      u.property.lng = g.lng;
+      // never send the building's position to the browser: shift it up to ~120 m (stable per house)
+      const f = fuzz(u.property_id);
+      u.property.lat = Math.round((g.lat + f.dLat) * 10000) / 10000;
+      u.property.lng = Math.round((g.lng + f.dLng) * 10000) / 10000;
     }
-    if (u.property) u.property.address_public = publicAddress(u.property.address);
+    if (u.property) u.property.address_public = publicStreet(u.property.address);
     return u;
   });
 }
@@ -188,6 +190,23 @@ export function publicAddress(a: string | null | undefined): string | null {
   const parts = a.split(',').map((x) => x.replace(/\s+\d+\s*[ºª°].*$/, '').trim())
     .filter((x) => x && !floor.test(x) && !/^portugal$/i.test(x));
   return parts.join(', ') || null;
+}
+
+/** Street name and town only, no door number (e.g. "Rua Morais Soares 12, 3º Esq, 1900-341 Lisboa" → "Rua Morais Soares, Lisboa"). */
+export function publicStreet(a: string | null | undefined): string | null {
+  const parts = (publicAddress(a) ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const street = parts[0].replace(/\s+(n\.?º\s*)?\d+[a-z]?(\s*[-/]\s*\d+[a-z]?)?$/i, '').trim();
+  const town = parts.slice(1).map((x) => x.replace(/^\d{4}-\d{3}\s*/, '').trim()).find((x) => x && !/^\d+[a-z]?$/i.test(x));
+  return [street, town].filter(Boolean).join(', ') || null;
+}
+
+/** Stable offset of up to ~120 m for a house, so maps show the area but not the building. */
+export function fuzz(id: string) {
+  let h = 2166136261;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const ang = ((h % 3600) / 3600) * 2 * Math.PI, dist = 60 + ((h >>> 12) % 60); // 60–120 m
+  return { dLat: (dist * Math.cos(ang)) / 111320, dLng: (dist * Math.sin(ang)) / (111320 * Math.cos((38.72 * Math.PI) / 180)) };
 }
 
 const LEGACY = ['semester', 'academic_year', 'flex'];

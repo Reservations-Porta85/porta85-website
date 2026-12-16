@@ -34,8 +34,9 @@ const bits = [
     {(() => { const g = home.properties.find((x) => x.lat != null && x.lng != null); return g && (
       <>
         <h2 class="h3" style="margin-top:28px">{t(lang, 'location_h')}</h2>
-        <div style="max-width:760px"><MapView id="house-map" points={[{ lat: g.lat!, lng: g.lng! }]} mode="pin" height={280} lang={lang} /></div>
-        <p style="margin-top:-8px;display:flex;flex-wrap:wrap;gap:4px 14px">{g.address_public && <strong>{g.address_public}</strong>}<a style="font-weight:600;color:var(--floresta)" href={`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lng}`} target="_blank" rel="noopener">{t(lang, 'open_gmaps')} ↗</a></p>
+        <div style="max-width:760px"><MapView id="house-map" points={[{ lat: g.lat!, lng: g.lng! }]} mode="area" height={280} lang={lang} /></div>
+        <p style="margin-top:-8px;display:flex;flex-wrap:wrap;gap:4px 14px">{g.address_public && <strong>{g.address_public}</strong>}</p>
+        <p class="small muted" style="margin-top:4px">{t(lang, 'location_p')}</p>
       </>
     ); })()}
     <h2 style="margin-top:36px">{t(lang, 'in_home')}</h2>
