@@ -47,6 +47,7 @@ if (Astro.request.method === 'POST') {
             bathrooms_count: numOrNull(r.bathrooms), has_living_room: yesNo(r.living_room),
             ...(r.description ? { description_en: r.description } : {}),
             ...(r.description_pt ? { description_pt: r.description_pt } : {}),
+            ...(r.neighbourhood ? { neighbourhood: r.neighbourhood } : {}),
           };
           if (!dryRun) {
             const { error } = await db().from('properties').update({ ...upd, ...(building_id ? { building_id } : {}) }).eq('id', resolve.get(r.id)!);
