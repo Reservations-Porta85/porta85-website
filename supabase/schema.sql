@@ -194,3 +194,10 @@ on conflict (email) do nothing;
 -- Public storage bucket for photos
 insert into storage.buckets (id, name, public) values ('photos', 'photos', true)
 on conflict (id) do nothing;
+
+-- Only the server (service role) talks to these tables. Explicit grants so it works
+-- even when "Grant API access to new tables automatically" is off.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+revoke all on all tables in schema public from anon, authenticated;
