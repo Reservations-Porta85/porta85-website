@@ -35,7 +35,7 @@ if (checkIn && checkOut) {
       const requested = sp.get('stay') as StayType | null;
       stayType = requested && stayTypes.includes(requested) ? requested : stayTypes[0];
       const rules = await pricingRules();
-      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, stayType, discounts: rules.discounts, adminFeeRules: rules.adminFees });
+      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, stayType, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: u.admin_fee ?? 150 });
     }
   }
 }
@@ -106,7 +106,7 @@ const features = [
         <h2 class="h3">Other costs</h2>
         <ul class="incl">
           <li><strong>Deposit:</strong> one month's rent, returned at the end of your stay.</li>
-          <li><strong>Admin fee:</strong> a one-off fee per booking ({eur(150)}, or {eur(250)} for September move-ins). Not charged again if you extend.</li>
+          <li><strong>Admin fee:</strong> a one-off fee per booking (from {eur(u.admin_fee ?? 150)}; it can be higher for September move-ins). Not charged again if you extend.</li>
           <li>Deposit and admin fee are due by the day before check-in.</li>
         </ul>
         {u.property?.description && <><h2 class="h3">The home</h2><p>{u.property.description}</p></>}

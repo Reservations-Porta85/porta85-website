@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
     const c = contractDates(checkIn, checkOut, unit.cycle);
     if (!isFree(unit.blocks, c.start, c.end)) return fail('Sorry, these dates were just booked. Please pick other dates.');
     const rules = await pricingRules();
-    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, stayType: stay, discounts: rules.discounts, adminFeeRules: rules.adminFees });
+    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, stayType: stay, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 });
   }
 
   const row = {
@@ -62,9 +62,9 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
   const notify = await getSetting('notify_email', 'reservations@porta85.com');
   const adminLink = `${base}/admin/leads/${leadId}`;
   if (kind === 'booking' && unit && plan) {
-    const subject = `[Novo pedido] ${unit.id} · ${fmtDate(checkIn)} → ${fmtDate(checkOut)} · ${name}`;
+    const subject = `[Novo pedido] ${unit.code ?? unit.id} · ${fmtDate(checkIn)} → ${fmtDate(checkOut)} · ${name}`;
     const details = `<p><strong>${esc(name)}</strong> · ${esc(email)}${row.whatsapp ? ' · ' + esc(row.whatsapp) : ''}</p>
-<p>${esc(unit.title)} (${unit.id}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay)}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
+<p>${esc(unit.title)} (${esc(unit.code ?? unit.id)}) · <a href="${base}/rooms/${unit.slug}">ver no site</a><br>Pessoas: ${persons} · Tipo: ${esc(stay)}${row.profile ? ' · Perfil: ' + esc(row.profile) : ''}${row.organisation ? ' · ' + esc(row.organisation) : ''}${row.heard_from ? ' · Conheceu por: ' + esc(row.heard_from) : ''}</p>
 ${row.message ? `<p>Mensagem: ${esc(row.message)}</p>` : ''}${planHtml(plan)}<p><a href="${adminLink}">Abrir no back office</a></p>`;
     await sendMail({ to: notify, subject, html: wrap(details), replyTo: email });
     await sendMail({

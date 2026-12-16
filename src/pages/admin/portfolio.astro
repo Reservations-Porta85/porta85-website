@@ -3,11 +3,20 @@ import Admin from '../../layouts/Admin.astro';
 import { db } from '../../lib/data';
 if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
-  await db().from('units').update({ published: f.get('published') === '1' }).eq('id', String(f.get('id')));
+  if (f.get('bulk') === 'rooms_studios') {
+    // publish every room and studio (apartments stay hidden until their phase)
+    const { data: all } = await db().from('units').select('id,kind,vivin_kind');
+    const ids = (all ?? []).filter((u: any) => ['room', 'studio'].includes(u.kind ?? u.vivin_kind)).map((u: any) => u.id);
+    if (ids.length) await db().from('units').update({ published: true }).in('id', ids);
+  } else if (f.get('bulk') === 'none') {
+    await db().from('units').update({ published: false }).neq('id', '');
+  } else {
+    await db().from('units').update({ published: f.get('published') === '1' }).eq('id', String(f.get('id')));
+  }
   return Astro.redirect('/admin/portfolio' + Astro.url.search, 303);
 }
 const show = Astro.url.searchParams.get('show') ?? 'all';
-let q = db().from('units').select('id,kind,title_en,published,base_rent,rent_type,available_from,photos,slug,property:properties(name,building:buildings(name))').order('id');
+let q = db().from('units').select('id,code,kind,vivin_kind,title_en,vivin_title,published,base_rent,rent_type,available_from,photos,vivin_photos,slug,property:properties(name,code,building:buildings(name))').order('code');
 if (show === 'published') q = q.eq('published', true);
 if (show === 'hidden') q = q.eq('published', false);
 const { data: units } = await q;
@@ -23,23 +32,26 @@ const pub = units?.filter((u: any) => u.published).length ?? 0;
   <div class="toolbar">
     {[['all', `Todas (${show === 'all' ? total : '…'})`], ['published', 'Publicadas'], ['hidden', 'Escondidas']].map(([v, l]) => <a class={`btn ${show === v ? 'btn-primary' : 'btn-outline'}`} style="padding:.4em .9em" href={`?show=${v}`}>{l}</a>)}
     {show === 'all' && <span class="muted small">{pub} publicadas de {total}</span>}
+    <span style="flex:1"></span>
+    <form method="post"><input type="hidden" name="bulk" value="rooms_studios" /><button class="btn btn-green" style="padding:.4em .9em">Publicar todos os quartos e estúdios</button></form>
+    <form method="post" onsubmit="return confirm('Esconder todas as units do site?')"><input type="hidden" name="bulk" value="none" /><button class="btn btn-outline" style="padding:.4em .9em">Esconder tudo</button></form>
   </div>
   <table class="tbl">
     <thead><tr><th>Unit</th><th>Casa / edifício</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Fotos</th><th>Site</th></tr></thead>
     <tbody>{(units ?? []).map((u: any) => (
       <tr>
-        <td><strong>{u.id}</strong><div class="small muted">{u.title_en ?? 'sem título'}</div></td>
-        <td class="small">{u.property?.building?.name ?? u.property?.name}</td>
-        <td>{u.kind}</td>
+        <td><strong>{u.code ?? u.id}</strong><div class="small muted">{u.title_en ?? u.vivin_title ?? 'sem título'}</div></td>
+        <td class="small">{u.property?.building?.name ?? u.property?.code ?? u.property?.name}</td>
+        <td>{u.kind ?? u.vivin_kind}</td>
         <td>€{u.base_rent ?? '—'}{u.rent_type === 'variable' && <span class="small muted"> (varia)</span>}</td>
         <td class="small">{u.available_from ?? '—'}</td>
-        <td>{(u.photos ?? []).length}</td>
+        <td>{(u.photos?.length ? u.photos : u.vivin_photos ?? []).length}</td>
         <td>
           <form method="post" style="display:flex;gap:6px;align-items:center">
             <input type="hidden" name="id" value={u.id} /><input type="hidden" name="published" value={u.published ? '0' : '1'} />
             <span class={`st ${u.published ? 'st-booked' : 'st-lost'}`}>{u.published ? 'Publicada' : 'Escondida'}</span>
             <button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{u.published ? 'Esconder' : 'Publicar'}</button>
-            {u.published && <a class="small" href={`/rooms/${u.slug ?? u.id}`} target="_blank">ver</a>}
+            {u.published && <a class="small" href={`/rooms/${u.code ?? u.id}`} target="_blank">ver</a>}
           </form>
         </td>
       </tr>

@@ -7,6 +7,8 @@ import { nextFreeDate } from './pricing';
 
 export interface Unit {
   id: string;
+  code: string | null;
+  admin_fee: number | null;
   property_id: string;
   kind: 'room' | 'studio' | 'apartment';
   slug: string;
@@ -105,7 +107,7 @@ function demoData() {
     const n = u.id.split('_').pop();
     const title = u.kind === 'studio' ? `Studio ${n} · ${p.building_name}` : `Room ${n} · ${p.building_name}`;
     return {
-      id: u.id, property_id: u.property_id, kind: u.kind, slug: slugify(`${u.kind}-${u.id}`), title,
+      id: u.id, code: u.id, admin_fee: 150, property_id: u.property_id, kind: u.kind, slug: slugify(`${u.kind}-${u.id}`), title,
       description: '', capacity: u.capacity, size_m2: null, private_bathroom: u.kind === 'studio' ? true : null,
       balcony: null, bed_type: null, light_view: null, cycle: 'fortnightly', stay_types: ['semester', 'flex'],
       photos: [], rent_type: 'fixed', base_rent: u.base_rent, rent_by_month: null, extra_per_tenant: u.capacity > 1 ? 100 : 0,
@@ -128,13 +130,8 @@ export async function listUnits(): Promise<Unit[]> {
 
 export async function getUnit(slug: string): Promise<Unit | null> {
   if (!hasDb()) return demoData().units.find((u) => u.slug === slug || u.id === slug) ?? null;
-  const { data } = await db()
-    .from('units')
-    .select('*, property:properties(*, building:buildings(*))')
-    .or(`slug.eq.${slug},id.eq.${slug}`)
-    .eq('published', true)
-    .maybeSingle();
-  return data ? mapUnitRow(data) : null;
+  const all = await listUnits();
+  return all.find((u) => u.slug === slug || u.id === slug || u.code === slug) ?? null;
 }
 
 export async function getHome(slug: string): Promise<{ name: string; properties: Property[]; units: Unit[] } | null> {
@@ -169,6 +166,13 @@ export async function listFaqs(lang = 'en') {
   return data?.length ? data : DEFAULT_FAQS;
 }
 
+/** "Double bedroom in Saldanha" → "Saldanha"; "… in Alameda, Lisbon" → "Alameda". */
+export function neighbourhoodFrom(title?: string | null): string | null {
+  const m = title?.match(/\bin ([^,]+?)(,|$)/i);
+  const n = m?.[1]?.trim();
+  return n && !/^lisbon$/i.test(n) ? n : null;
+}
+
 function mapUnitRow(r: any): Unit {
   const p = r.property ?? {};
   const b = p.building ?? null;
@@ -176,24 +180,24 @@ function mapUnitRow(r: any): Unit {
     id: p.id,
     name: p.name,
     address: p.address,
-    neighbourhood: b?.neighbourhood ?? null,
+    neighbourhood: b?.neighbourhood ?? p.neighbourhood ?? neighbourhoodFrom(r.vivin_title),
     building_slug: b?.slug ?? slugify(p.id),
     building_name: b?.name ?? p.name,
     rooms_count: p.rooms_count,
     bathrooms_count: p.bathrooms_count,
     has_living_room: p.has_living_room,
     has_elevator: b?.has_elevator ?? null,
-    description: p.description_en ?? b?.description_en ?? '',
-    photos: [...(b?.photos ?? []), ...(p.photos ?? [])],
+    description: p.description_en ?? p.vivin_description ?? b?.description_en ?? '',
+    photos: [...(b?.photos ?? []), ...((p.photos?.length ? p.photos : p.vivin_photos) ?? [])],
   };
   return {
-    id: r.id, property_id: r.property_id, kind: r.kind, slug: r.slug ?? slugify(r.id),
-    title: r.title_en ?? r.id, description: r.description_en ?? '', capacity: r.capacity ?? 1,
+    id: r.id, code: r.code ?? null, admin_fee: r.admin_fee == null ? null : Number(r.admin_fee), property_id: r.property_id, kind: r.kind ?? r.vivin_kind ?? 'room', slug: r.slug ?? slugify(`${r.title_en ?? r.vivin_title ?? 'room'}-${r.code ?? r.id}`),
+    title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, description: r.description_en ?? '', capacity: r.capacity ?? 1,
     size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type,
     light_view: r.light_view, cycle: r.cycle, stay_types: r.stay_types ?? ['semester', 'flex'],
-    photos: r.photos ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
+    photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
     rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,
-    min_stay_months: r.min_stay_months, available_from: r.available_from, blocks: r.blocks ?? [], property,
+    min_stay_months: Math.max(1, r.min_stay_months ?? 1), available_from: r.available_from, blocks: r.blocks ?? [], property,
   };
 }
 

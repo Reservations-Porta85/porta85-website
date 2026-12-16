@@ -1,7 +1,7 @@
 // Porta 85 — Vivin → Supabase sync (read-only on Vivin).
 // Runs on a schedule (GitHub Actions). Env: VIVIN_API_KEY, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 // optional RESEND_API_KEY + MAIL_FROM for the failure alert.
-// Only Vivin-owned columns are written; content fields (titles, published, kind, photos…) come from the content sheet.
+// Only Vivin-owned columns are written (vivin_* for content). Manual overrides (title_en, photos, kind, published…) are never touched.
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -66,25 +66,41 @@ async function main() {
     for (const p of properties) {
       const pid = String(p.id);
       const rooms = asArray(p.rooms);
+      // Vivin code of the property (e.g. ABR15_1): its name when it looks like a code, else the prefix of its listings' internal names
+      const codeLike = (x) => typeof x === 'string' && /^[A-Z0-9]+(_[A-Z0-9]+)*$/i.test(x) && !/\s/.test(x);
+      const firstInternal = rooms.map((r) => listings.get(String(r.id))?.listingInternalName).find(Boolean);
+      const pcode = codeLike(p.name) ? p.name : firstInternal ? String(firstInternal).split('_').slice(0, -1).join('_') : null;
       propRows.push({
         id: pid,
+        code: pcode,
         name: p.name ?? pid,
         address: p.address?.formatted ?? null,
-        rooms_count: rooms.length || null,
+        rooms_count: rooms.filter((r) => r.type !== 'entire_property').length || null,
+        vivin_description: p.description ?? null,
+        vivin_photos: imagesFrom(p),
         vivin_raw: p,
         synced_at: now,
       });
       for (const r of rooms) {
         // whole-property units (studios, apartments) use the property id; rooms use <propertyId>_<roomId>
-        const candidates = [`${pid}_${r.id}`, String(r.id), pid];
-        const ext = candidates.find((c) => listings.has(c)) ?? `${pid}_${r.id}`;
+        const candidates = [String(r.id), `${pid}_${r.id}`, pid];
+        const ext = candidates.find((c) => listings.has(c)) ?? String(r.id);
         const l = listings.get(ext) ?? {};
+        const title = r.name ?? null;
+        const isStudio = /studio|est[uú]dio/i.test(title ?? '');
         const pr = r.pricing ?? {};
         const rbm = rentByMonthFrom(r, l);
         const fixed = pr.rentType ? pr.rentType !== 'variable' : l.isRentFixed !== false;
         unitRows.push({
           id: ext,
+          code: l.listingInternalName ?? null,
           property_id: pid,
+          vivin_kind: r.type === 'entire_property' ? 'apartment' : isStudio ? 'studio' : 'room',
+          vivin_title: title,
+          size_m2: num(r.area),
+          vivin_photos: imagesFrom(r),
+          ...(typeof r.couplesAllowed === 'boolean' ? { couples_allowed: r.couplesAllowed } : {}),
+          ...(r.paymentPlan?.cadence && ['fortnightly', 'monthly', 'daily'].includes(r.paymentPlan.cadence) ? { cycle: r.paymentPlan.cadence } : {}),
           capacity: num(r.maxOccupants) ?? num(l.capacity) ?? 1,
           ...(typeof r.ensuite === 'boolean' ? { private_bathroom: r.ensuite } : {}),
           rent_type: fixed || !rbm ? 'fixed' : 'variable',
@@ -95,12 +111,11 @@ async function main() {
           admin_fee: num(pr.fees?.admin) ?? num(l.adminFeeValue),
           cleaning_fee: num(l.cleaningFeeValue),
           bills_cap: num(l.billsIncludedMaxValue),
-          min_stay_months: num(r.leaseTerms?.minStay) ?? num(l.minStayPeriod),
+          min_stay_months: Math.max(1, num(r.leaseTerms?.minStay) ?? num(l.minStayPeriod) ?? 1),
           max_stay_months: num(l.maxStayPeriod),
           available_from: r.availableFrom ?? l.availableFrom ?? null,
           status: r.status ?? null,
           blocks: asArray(l.unavailabilities).map((u) => ({ from: u.from, to: u.to, reason: u.reason ?? null })),
-          ...(l.contractDayType ? { cycle: l.contractDayType } : {}),
           vivin_raw: { room: r, listing: l },
           synced_at: now,
         });
@@ -115,16 +130,6 @@ async function main() {
       const { error } = await db.from('units').upsert(unitRows.slice(i, i + 200), { onConflict: 'id' });
       if (error) throw error;
     }
-    // Vivin photos as fallback when no photos were imported for a unit/property
-    for (const p of properties) {
-      const imgs = imagesFrom(p);
-      if (imgs.length) await db.from('properties').update({ photos: imgs }).eq('id', String(p.id)).eq('photos', '[]');
-      for (const r of asArray(p.rooms)) {
-        const rimgs = imagesFrom(r);
-        if (rimgs.length) await db.from('units').update({ photos: rimgs }).in('id', [`${p.id}_${r.id}`, String(p.id)]).eq('photos', '[]');
-      }
-    }
-
     await db.from('sync_log').update({ finished_at: new Date().toISOString(), ok: true, units: unitRows.length, properties: propRows.length }).eq('id', logRow.id);
     console.log(`OK: ${propRows.length} properties, ${unitRows.length} units`);
   } catch (e) {

@@ -19,8 +19,14 @@ if (Astro.request.method === 'POST') {
       const rows = parseCsv(await file.text());
       const ids = rows.map((r) => r.id).filter(Boolean);
       const table = action === 'properties' ? 'properties' : 'units';
-      const { data: existing } = await db().from(table).select('id').in('id', ids.length ? ids : ['-']);
-      const known = new Set((existing ?? []).map((x: any) => x.id));
+      // rows can use the Vivin code (e.g. ABR15_1_3) or the internal id
+      const [{ data: byCode }, { data: byId }] = await Promise.all([
+        db().from(table).select('id,code').in('code', ids.length ? ids : ['-']),
+        db().from(table).select('id,code').in('id', ids.length ? ids : ['-']),
+      ]);
+      const resolve = new Map<string, string>();
+      for (const x of [...(byId ?? []), ...(byCode ?? [])] as any[]) { resolve.set(x.id, x.id); if (x.code) resolve.set(x.code, x.id); }
+      const known = new Set(resolve.keys());
       for (const [i, r] of rows.entries()) {
         const line = `Linha ${i + 2} (${r.id || 'sem id'})`;
         if (!r.id) { report.errors.push(`${line}: falta o id do Vivin.`); continue; }
@@ -43,7 +49,7 @@ if (Astro.request.method === 'POST') {
             ...(r.description_pt ? { description_pt: r.description_pt } : {}),
           };
           if (!dryRun) {
-            const { error } = await db().from('properties').update({ ...upd, ...(building_id ? { building_id } : {}) }).eq('id', r.id);
+            const { error } = await db().from('properties').update({ ...upd, ...(building_id ? { building_id } : {}) }).eq('id', resolve.get(r.id)!);
             if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
           }
           report.ok.push(`${line}: ${r.building ? 'edifício ' + r.building : 'ok'}`);
@@ -56,7 +62,7 @@ if (Astro.request.method === 'POST') {
             published: yes(r.publish),
             ...(kind ? { kind } : {}),
             ...(cycle ? { cycle } : {}),
-            ...(r.title ? { title_en: r.title, slug: slugify(`${r.title}-${r.id}`) } : {}),
+            ...(r.title ? { title_en: r.title } : {}),
             ...(r.title_pt ? { title_pt: r.title_pt } : {}),
             ...(r.description ? { description_en: r.description } : {}),
             ...(r.description_pt ? { description_pt: r.description_pt } : {}),
@@ -69,7 +75,7 @@ if (Astro.request.method === 'POST') {
             ...(r.featured ? { featured: yes(r.featured) } : {}),
           };
           if (!dryRun) {
-            const { error } = await db().from('units').update(upd).eq('id', r.id);
+            const { error } = await db().from('units').update(upd).eq('id', resolve.get(r.id)!);
             if (error) { report.errors.push(`${line}: ${error.message}`); continue; }
           }
           report.ok.push(`${line}: ${yes(r.publish) ? 'publicado' : 'não publicado'}`);
@@ -91,8 +97,8 @@ if (Astro.request.method === 'POST') {
     }
     for (const [code, list] of byCode) {
       list.sort((a, b) => a.name.localeCompare(b.name));
-      const isUnit = (await db().from('units').select('id').eq('id', code).maybeSingle()).data;
-      const isProp = !isUnit && (await db().from('properties').select('id').eq('id', code).maybeSingle()).data;
+      const isUnit = (await db().from('units').select('id').or(`code.eq.${code},id.eq.${code}`).limit(1).maybeSingle()).data as any;
+      const isProp = !isUnit && ((await db().from('properties').select('id').or(`code.eq.${code},id.eq.${code}`).limit(1).maybeSingle()).data as any);
       if (!isUnit && !isProp) { report.errors.push(`${code}: não existe no Vivin.`); continue; }
       const urls: string[] = [];
       for (const file of list) {
@@ -102,7 +108,7 @@ if (Astro.request.method === 'POST') {
         urls.push(db().storage.from('photos').getPublicUrl(path).data.publicUrl);
       }
       if (urls.length) {
-        await db().from(isUnit ? 'units' : 'properties').update({ photos: urls }).eq('id', code);
+        await db().from(isUnit ? 'units' : 'properties').update({ photos: urls }).eq('id', (isUnit ?? isProp).id);
         report.ok.push(`${code}: ${urls.length} fotos`);
       }
     }
@@ -119,7 +125,7 @@ if (Astro.request.method === 'POST') {
   <div style="display:grid;gap:20px;max-width:760px">
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>1. Casas e edifícios (properties.csv)</h3>
-      <p class="small muted">Colunas: <code>id</code> (property do Vivin), <code>building</code>, <code>building_address</code>, <code>neighbourhood</code>, <code>elevator</code>, <code>bathrooms</code>, <code>living_room</code>, <code>description</code>, <code>building_description</code>. Várias properties com o mesmo <code>building</code> ficam agrupadas.</p>
+      <p class="small muted">Colunas: <code>id</code> (código da casa no Vivin, ex. ABR15_1), <code>building</code>, <code>building_address</code>, <code>neighbourhood</code>, <code>elevator</code>, <code>bathrooms</code>, <code>living_room</code>, <code>description</code>, <code>building_description</code>. Várias properties com o mesmo <code>building</code> ficam agrupadas.</p>
       <input type="hidden" name="action" value="properties" />
       <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
@@ -127,7 +133,7 @@ if (Astro.request.method === 'POST') {
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>2. Quartos e estúdios (units.csv)</h3>
-      <p class="small muted">Colunas: <code>id</code> (externalId do Vivin), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>stay_types</code> (semester|academic_year|flex), <code>featured</code>.</p>
+      <p class="small muted">Colunas: <code>id</code> (código da unit no Vivin, ex. ABR15_1_3), <code>publish</code> (sim/não), <code>kind</code> (room/studio), <code>title</code>, <code>description</code>, <code>private_bathroom</code>, <code>size_m2</code>, <code>balcony</code>, <code>bed</code>, <code>light_view</code>, <code>cycle</code> (fortnightly/monthly/daily), <code>stay_types</code> (semester|academic_year|flex), <code>featured</code>.</p>
       <input type="hidden" name="action" value="units" />
       <div class="field"><input type="file" name="file" accept=".csv,text/csv" required /></div>
       <label class="checkbox"><input type="checkbox" name="apply" value="1" /> <span>Gravar (sem isto, só verifica)</span></label>
@@ -135,7 +141,7 @@ if (Astro.request.method === 'POST') {
     </form>
     <form method="post" enctype="multipart/form-data" class="panel">
       <h3>3. Fotos</h3>
-      <p class="small muted">Nome de cada ficheiro: <code>CODIGO__01.jpg</code>, <code>CODIGO__02.jpg</code>… em que CODIGO é a unit (ex. <code>ABR15_1_3</code>) ou a casa (ex. <code>ABR15_1</code>, para as zonas comuns). A ordem segue o número. Até ~20 fotos por envio. Fotos novas de um código substituem as anteriores.</p>
+      <p class="small muted">Só é preciso se quiseres substituir as fotos que já vêm do Vivin. Nome de cada ficheiro: <code>CODIGO__01.jpg</code>, <code>CODIGO__02.jpg</code>… em que CODIGO é a unit (ex. <code>ABR15_1_3</code>) ou a casa (ex. <code>ABR15_1</code>, para as zonas comuns). A ordem segue o número. Até ~20 fotos por envio. Fotos novas de um código substituem as anteriores.</p>
       <input type="hidden" name="action" value="photos" />
       <div class="field"><input type="file" name="photos" accept="image/*" multiple required /></div>
       <button class="btn btn-primary">Enviar fotos</button>

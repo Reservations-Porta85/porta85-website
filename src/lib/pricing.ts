@@ -119,6 +119,7 @@ export function buildPaymentPlan(opts: {
   stayType?: StayType;
   discounts?: DiscountRule[];
   adminFeeRules?: AdminFeeRule[];
+  defaultAdminFee?: number;
 }): PaymentPlan {
   const { pricing, cycle, checkIn, checkOut, today } = opts;
   const persons = Math.max(1, opts.persons ?? 1);
@@ -162,7 +163,7 @@ export function buildPaymentPlan(opts: {
   const monthsCharged = lines.reduce((a, l) => a + l.fraction, 0) || 1;
   const firstFull = lines[0]?.monthlyRent ?? pricing.baseRent;
   const deposit = round2(pricing.deposit ?? firstFull); // open question: base of the deposit
-  const adminFee = adminFeeFor(checkIn, opts.adminFeeRules ?? []);
+  const adminFee = adminFeeFor(checkIn, opts.adminFeeRules ?? [], opts.defaultAdminFee ?? 150);
   return {
     contractStart: start,
     contractEnd: end,
