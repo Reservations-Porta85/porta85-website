@@ -27,6 +27,7 @@ const error = Astro.url.searchParams.get('error');
             <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
             <div class="field"><label for="c-name">{t(lang, 'name')}</label><input id="c-name" name="name" required autocomplete="name" /></div>
             <div class="field"><label for="c-email">{t(lang, 'email')}</label><input id="c-email" name="email" type="email" required autocomplete="email" /></div>
+            <div class="field"><label for="c-wa">{t(lang, 'whatsapp')} <span class="optional">{t(lang, 'optional')}</span></label><input id="c-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+351 912 345 678" /></div>
             <div class="field"><label for="c-msg">{t(lang, 'message')}</label><textarea id="c-msg" name="message" required></textarea></div>
             <label class="checkbox"><input type="checkbox" name="consent" value="1" required /> <span set:html={t(lang, 'consent_contact', { p: lp(lang, '/legal/privacy') })} /></label>
             <button class="btn btn-primary btn-block" type="submit">{t(lang, 'send_msg')}</button>

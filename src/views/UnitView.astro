@@ -154,9 +154,9 @@ const here = lp(lang, `/rooms/${u.slug}`);
                   <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
                   <div class="field"><label for="f-name">{t(lang, 'name')}</label><input id="f-name" name="name" required autocomplete="name" /></div>
                   <div class="field"><label for="f-email">{t(lang, 'email')}</label><input id="f-email" name="email" type="email" required autocomplete="email" /></div>
+                  <div class="field"><label for="f-wa">{t(lang, 'whatsapp')} <span class="optional">{t(lang, 'optional')}</span></label><input id="f-wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+351 912 345 678" /></div>
                   <details class="more">
                     <summary>{t(lang, 'tell_more')} <span class="optional">{t(lang, 'optional_help')}</span></summary>
-                    <div class="field"><label for="f-wa">{t(lang, 'whatsapp')}</label><input id="f-wa" name="whatsapp" type="tel" autocomplete="tel" placeholder="+351 …" /></div>
                     <div class="field"><label for="f-profile">{t(lang, 'you_are')}</label><select id="f-profile" name="profile"><option value="">{t(lang, 'choose')}</option><option value="student">{t(lang, 'a_student')}</option><option value="professional">{t(lang, 'working')}</option><option value="other">{t(lang, 'other')}</option></select></div>
                     <div class="field"><label for="f-org">{t(lang, 'org')}</label><input id="f-org" name="organisation" /></div>
                     <div class="field"><label for="f-heard">{t(lang, 'heard')}</label><select id="f-heard" name="heard"><option value="">{t(lang, 'choose')}</option>{(['h_google', 'h_social', 'h_friend', 'h_uni', 'h_platform', 'other'] as const).map((h) => <option>{t(lang, h)}</option>)}</select></div>
