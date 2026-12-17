@@ -138,11 +138,29 @@ function demoData() {
 }
 
 // ---------------- public API ----------------
+// Only the columns the website uses (never vivin_raw: it is large and parsing it on every request
+// costs more CPU time than Cloudflare's free plan allows).
+const UNIT_COLS = 'id,code,property_id,kind,vivin_kind,slug,title_en,title_pt,vivin_title,description_en,description_pt,capacity,size_m2,private_bathroom,balcony,bed_type,light_view,cycle,stay_types,published,featured,photos,vivin_photos,rent_type,base_rent,rent_by_month,extra_per_tenant,deposit,admin_fee,min_stay_months,available_from,blocks,couples_allowed';
+const PROP_COLS = 'id,code,name,address,neighbourhood,rooms_count,bathrooms_count,has_living_room,description_en,description_pt,vivin_description,photos,vivin_photos';
+
+// Short in-memory cache per Worker instance: the catalogue changes at most every sync (30 min) or on a
+// back-office edit, so pages reuse the same parsed list for a minute instead of rebuilding it every time.
+let unitsCache: { at: number; units: Unit[] } | null = null;
+const UNITS_TTL_MS = 60_000;
+export function clearUnitsCache() { unitsCache = null; }
+
 export async function listUnits(): Promise<Unit[]> {
   if (!hasDb()) return demoData().units;
+  if (unitsCache && Date.now() - unitsCache.at < UNITS_TTL_MS) return unitsCache.units;
+  const units = await loadUnits();
+  unitsCache = { at: Date.now(), units };
+  return units;
+}
+
+async function loadUnits(): Promise<Unit[]> {
   const { data, error } = await db()
     .from('units')
-    .select('*, property:properties(*, building:buildings(*))')
+    .select(`${UNIT_COLS}, property:properties(${PROP_COLS}, building:buildings(*))`)
     .eq('published', true);
   if (error) throw error;
   const [geo, ov] = await Promise.all([
