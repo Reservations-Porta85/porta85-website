@@ -76,7 +76,7 @@ export function planHtml(plan: PaymentPlan, lang: 'en' | 'pt' = 'en') {
     l.fraction === 1
       ? monthLabel(lang, l.from)
       : `${fmtDate(l.from, { day: 'numeric' }, loc)}–${fmtDate(l.to, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}`;
-  const rows = plan.lines.map((l) => `<tr><td ${td}>${esc(label(l))}${l.discountPercent ? ` <span style="color:#2FB97C;font-weight:700">−${l.discountPercent}%</span>` : ''}</td><td ${tdr}>${money(l.amount)}</td></tr>`).join('');
+  const rows = plan.lines.map((l) => `<tr><td ${td}>${esc(label(l))}${l.discountPercent ? ` <span style="color:#1A7A4C;font-weight:700">−${l.discountPercent}%</span>` : ''}</td><td ${tdr}>${money(l.amount)}</td></tr>`).join('');
   return `<p style="margin:16px 0 6px"><strong>${L.c}:</strong> ${fmtDate(plan.contractStart, undefined, loc)} – ${fmtDate(plan.contractEnd, undefined, loc)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}
 <tr><td ${td}><strong>${L.tr}</strong></td><td ${tdr}><strong>${money(plan.rentTotal)}</strong></td></tr>
