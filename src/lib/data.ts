@@ -321,6 +321,18 @@ export const DEFAULT_FAQS = [
   { question: 'What is the admin fee?', answer: 'A one-off fee per booking that covers contract preparation and check-in. If you extend your contract, you will not pay it again.' },
   { question: 'Why are my contract dates different from my move-in dates?', answer: 'Contracts follow fixed periods (usually from the 1st or the 16th of the month). You can move in on any day, and you always see the exact contract dates and amounts before you send a request.' },
   { question: 'Can I visit before booking?', answer: 'Visits are possible on request. Send us a booking request or a message and we will do our best to arrange one.' },
+  { question: 'Can I have overnight guests?', answer: 'Yes, as long as visits are occasional, stays are short and the other tenants are comfortable with it. If any of these is not met, we reserve the right to prohibit them or charge an additional fee.' },
+  { question: 'Can I bring pets or children?', answer: 'No. Our homes do not accept pets or children.' },
+  { question: 'Is there an age limit?', answer: 'The minimum age is 18. Most of our residents are between 18 and 35.' },
+  { question: 'Does my room have a lock?', answer: 'Yes, every room has its own key.' },
+  { question: 'Is the kitchen equipped?', answer: 'Yes, fully: appliances, dishes and cooking utensils.' },
+  { question: 'How can I pay?', answer: 'By credit card or bank transfer.' },
+  { question: 'What if I need to cancel?', answer: `It depends on how long before check-in you cancel:
+
+- More than 60 days before: full refund;
+- Between 60 and 30 days before: 50% refund;
+- Less than 30 days before: no refund.` },
+  { question: 'Can we book as a group?', answer: 'Yes, subject to availability. Send us a message with how many of you there are and your dates, and we will look for rooms in the same home.' },
   { question: 'Can I leave earlier?', answer: 'Yes, after one third of your contract has passed, with 60 days of notice. The termination takes effect at the end of the calendar month, counted from your notice.' },
   { question: 'How do I check in?', answer: `Check-in usually takes place between 3:00 pm and 5:30 pm.
 
@@ -349,6 +361,7 @@ If you make a payment close to your check-in date, we recommend using an instant
 If you choose a regular bank transfer and the payment is not yet showing in the tenant portal by the time you arrive, please send the proof of payment to reservations@porta85.com, so we can confirm it and avoid any delay to your check-in.` },
   { question: 'How do I check out?', answer: 'Leave the room clean and tidy (no need to wash the bed linen and towels), leave the keys on the desk inside the room, and take a short video showing the overall condition of the room before you leave.' },
   { question: 'Is it safe to book directly with Porta 85?', answer: 'Yes. Porta 85 is a Lisbon company (GLC85 Consulting, Unipessoal Lda). You only pay after we confirm your booking, through our tenant portal, and you sign a proper rental contract.' },
+  { question: 'Is it cheaper to book here than on booking platforms?', answer: 'Yes. Here you pay no service fees: the price you see is the rent. On booking platforms, tenants usually pay an extra fee on top of the booking.' },
   { question: 'Do I need to create an account?', answer: 'No. Just send a request. Once your booking is confirmed, you get access to our tenant portal for your contract and payments.' },
 ];
 
@@ -359,6 +372,18 @@ export const DEFAULT_FAQS_PT = [
   { question: 'O que é a taxa administrativa?', answer: 'Um pagamento único por reserva, que cobre a preparação do contrato e o check-in. Se prolongares o contrato, não voltas a pagá-la.' },
   { question: 'Porque é que as datas do contrato são diferentes das datas de entrada?', answer: 'Os contratos seguem períodos fixos (normalmente a partir do dia 1 ou 16 do mês). Podes entrar em qualquer dia e vês sempre as datas exatas do contrato e os valores antes de enviares um pedido.' },
   { question: 'Posso visitar antes de reservar?', answer: 'As visitas são possíveis mediante pedido. Envia-nos um pedido de reserva ou uma mensagem e faremos o possível por combinar.' },
+  { question: 'Posso receber visitas a dormir?', answer: 'Sim, desde que as visitas sejam ocasionais, as estadias curtas e os outros inquilinos estejam confortáveis com isso. Se alguma destas condições não se verificar, reservamo-nos o direito de as proibir ou de cobrar uma taxa adicional.' },
+  { question: 'Posso levar animais ou crianças?', answer: 'Não. As nossas casas não aceitam animais nem crianças.' },
+  { question: 'Há limite de idade?', answer: 'A idade mínima é de 18 anos. A maioria dos nossos residentes tem entre 18 e 35 anos.' },
+  { question: 'O quarto tem fechadura?', answer: 'Sim, cada quarto tem a sua própria chave.' },
+  { question: 'A cozinha é equipada?', answer: 'Sim, com tudo: eletrodomésticos, loiça e utensílios de cozinha.' },
+  { question: 'Como posso pagar?', answer: 'Por cartão de crédito ou transferência bancária.' },
+  { question: 'E se tiver de cancelar a reserva?', answer: `Depende de quanto tempo falta para o check-in:
+
+- Mais de 60 dias antes: reembolso total;
+- Entre 60 e 30 dias antes: reembolso de 50%;
+- Menos de 30 dias antes: sem reembolso.` },
+  { question: 'Podemos reservar em grupo?', answer: 'Sim, mediante a disponibilidade. Envia-nos uma mensagem com quantas pessoas são e as datas, e procuramos quartos na mesma casa.' },
   { question: 'Posso sair mais cedo?', answer: 'Sim, depois de passado um terço do contrato, com 60 dias de pré-aviso. A denúncia do contrato produz efeitos no final do mês de calendário a contar da comunicação.' },
   { question: 'Como faço o check-in?', answer: `O horário habitual de check-in é entre as 15h00 e as 17h30.
 
@@ -387,5 +412,6 @@ Caso efetues um pagamento próximo da data de check-in, recomendamos, sempre que
 Se optares por uma transferência bancária normal e o pagamento ainda não estiver refletido no portal do inquilino à data da tua chegada, pedimos que envies o respetivo comprovativo para reservations@porta85.com, de forma a podermos confirmar o pagamento e evitar eventuais atrasos no check-in.` },
   { question: 'Como faço o check-out?', answer: 'Deixa o quarto limpo e arrumado (não é preciso lavar a roupa de cama nem as toalhas), deixa as chaves em cima da secretária dentro do quarto e grava um vídeo curto a mostrar o estado geral do quarto antes de saíres.' },
   { question: 'É seguro reservar diretamente com a Porta 85?', answer: 'Sim. A Porta 85 é uma empresa de Lisboa (GLC85 Consulting, Unipessoal Lda). Só pagas depois de confirmarmos a reserva, através do nosso portal de inquilinos, e assinas um contrato de arrendamento.' },
+  { question: 'É mais barato reservar aqui do que nas plataformas?', answer: 'Sim. Aqui não pagas taxas de serviço: o preço que vês é o preço da renda. Nas plataformas de reservas, o inquilino costuma pagar uma taxa extra sobre a reserva.' },
   { question: 'Preciso de criar conta?', answer: 'Não. Basta enviares um pedido. Depois de confirmada a reserva, recebes acesso ao nosso portal de inquilinos para o contrato e os pagamentos.' },
 ];
