@@ -25,7 +25,8 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
     const L = await loadLeaflet();
     el.textContent = '';
     const pts = JSON.parse(el.dataset.points || '[]');
-    const map = L.map(el, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+    const map = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
+    L.control.zoom({ position: 'bottomleft' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
     }).addTo(map);
@@ -43,10 +44,16 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
       for (const p of pts) {
         const icon = L.divIcon({ className: 'map-pin', html: `<span>${p.label ?? ''}</span>`, iconSize: null });
         const m = L.marker([p.lat, p.lng], { icon, title: p.title ?? '' });
-        if (p.html) m.bindPopup(p.html, { maxWidth: 260 });
+        if (p.html) m.bindPopup(p.html, { maxWidth: 300, minWidth: 280, className: 'map-card-popup', autoPanPadding: [16, 16] });
         layer.addLayer(m);
       }
       layer.addTo(map);
+      // the rooms list opens inside the popup: re-fit the popup when it opens or closes
+      map.on('popupopen', (e: any) => {
+        const pop = e.popup;
+        // re-measure without re-rendering (update() would rebuild the content and close the list again)
+        pop.getElement()?.querySelectorAll('details').forEach((d: HTMLDetailsElement) => d.addEventListener('toggle', () => { pop._updateLayout(); pop._updatePosition(); pop._adjustPan(); }));
+      });
       if (pts.length === 1) map.setView([pts[0].lat, pts[0].lng], 15);
       else map.fitBounds(layer.getBounds().pad(0.1));
     }
@@ -80,7 +87,28 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
   .map .leaflet-popup-content { margin: 12px 14px; font: 14px/1.4 'Plus Jakarta Sans', sans-serif; color: var(--floresta); }
   .map .leaflet-popup-content a { color: var(--floresta); font-weight: 700; }
   .map .leaflet-popup-content ul { margin: 6px 0 0; padding-left: 16px; }
+  .map-card-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 16px 48px rgba(18,58,43,.22); }
+  .map-card-popup .leaflet-popup-content { margin: 0 !important; width: 290px !important; }
+  .map-card-popup a.leaflet-popup-close-button { width: 28px; height: 28px; top: 8px; right: 8px; border-radius: 50%; background: #fff; color: var(--floresta); font-size: 20px; line-height: 26px; box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 2; }
+  .mc-img { position: relative; display: block; height: 104px; background: var(--menta) center / cover no-repeat; }
+  .mc-img span { position: absolute; left: 10px; top: 10px; background: var(--menta-media); color: var(--floresta); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+  .mc-body { padding: 10px 14px 12px; display: grid; gap: 2px; }
+  .map .leaflet-popup-content a.mc-title { font-size: 15px; font-weight: 800; color: var(--floresta); text-decoration: none; line-height: 1.3; }
+  .mc-nb { color: var(--cinza); font-size: 13px; }
+  .mc-sum { font-weight: 700; font-size: 13px; line-height: 1.5; margin-top: 2px; }
+  .mc-rooms { border-top: 1px solid var(--linhas); border-bottom: 1px solid var(--linhas); margin-top: 6px; }
+  .mc-rooms summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 8px 0; cursor: pointer; font-weight: 700; font-size: 13px; }
+  .mc-rooms summary::-webkit-details-marker { display: none; }
+  .mc-rooms[open] summary svg { transform: rotate(180deg); }
+  .map .leaflet-popup-content .mc-rooms ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; max-height: 150px; overflow-y: auto; overscroll-behavior: contain; }
+  .mc-rooms li { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: var(--campo); }
+  .map .leaflet-popup-content .mc-rooms a { font-weight: 500; font-size: 13px; text-decoration: none; line-height: 1.3; }
+  .mc-rooms li span { color: var(--cinza); font-size: 12px; }
+  .map .leaflet-popup-content a.mc-btn { justify-self: start; margin-top: 8px; background: var(--floresta); color: #fff; padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; }
   .map .leaflet-popup-content .pop-house { display: block; font-size: 15px; font-weight: 800; text-decoration: none; margin-bottom: 4px; }
   .map .leaflet-popup-content .pop-facts { font-size: 13px; font-weight: 600; color: var(--cinza); line-height: 1.45; }
   .map .leaflet-popup-content .pop-btn { display: inline-block; margin-top: 8px; background: var(--floresta); color: #fff !important; padding: 6px 12px; border-radius: 999px; font-size: 13px; text-decoration: none; }
+</style>
+<style is:global>
+  @media (max-width: 700px) { .mc-img { height: 80px; } .map-card-popup .leaflet-popup-content { width: 260px !important; } }
 </style>
