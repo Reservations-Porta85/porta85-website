@@ -5,7 +5,7 @@ import DateRange from '../components/DateRange.astro';
 import FieldSelect from '../components/FieldSelect.astro';
 import FieldMulti from '../components/FieldMulti.astro';
 import HouseCard from '../components/HouseCard.astro';
-import { groupByHouse, houseName } from '../lib/houses';
+import { groupByHouse, houseName, roomNumber } from '../lib/houses';
 import PriceRange from '../components/PriceRange.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
@@ -63,7 +63,7 @@ const points: MapPoint[] = houses.filter((g) => g.property.lat != null && g.prop
   const name = houseName(lang, p, g.units);
   const href = lp(lang, `/homes/${g.slug}`) + qs;
   const first = g.firstMoveIn && g.firstMoveIn > today ? fmtDate(g.firstMoveIn, undefined, loc) : null;
-  const list = g.results.slice(0, 3).map((r) => `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${qs}">${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a> · ${eur(r.price)}</li>`).join('');
+  const list = [...g.results].sort((a, b) => (roomNumber(a.unit.code) ?? 999) - (roomNumber(b.unit.code) ?? 999)).slice(0, 3).map((r) => `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${qs}">${roomNumber(r.unit.code) != null ? esc(t(lang, r.unit.kind === 'studio' ? 'studio_n' : 'room_n', { n: roomNumber(r.unit.code)! })) + ' · ' : ''}${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a> · ${eur(r.price)}</li>`).join('');
   const more = g.results.length > 3 ? `<li>+${g.results.length - 3}</li>` : '';
   return { lat: p.lat!, lng: p.lng!, label: eur(g.minPrice), title: name,
     html: `<a href="${href}" class="pop-house">${esc(name)}</a><div class="pop-facts">${esc(first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now'))}<br>${esc(t(lang, 'house_price_from', { p: eur(g.minPrice) }))}</div><ul>${list}${more}</ul><a href="${href}" class="pop-btn">${esc(t(lang, 'house_see'))} →</a>` };

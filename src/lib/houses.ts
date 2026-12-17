@@ -33,3 +33,9 @@ export function groupByHouse(results: Result[]): HouseGroup[] {
 }
 
 export const houseLabel = (lang: Lang) => t(lang, 'house');
+
+/** Room number from the Vivin code: the last part after "_" (LCV2_6D_1 → 1). Null if it isn't a number. */
+export function roomNumber(code: string | null | undefined): number | null {
+  const m = String(code ?? '').match(/_(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
