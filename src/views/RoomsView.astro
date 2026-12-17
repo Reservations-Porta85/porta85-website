@@ -35,6 +35,9 @@ const q = {
 const nbs = sp.getAll('nb').filter(Boolean);
 const sort = ['price_asc', 'price_desc'].includes(sp.get('sort') ?? '') ? sp.get('sort')! : '';
 const view = sp.get('view') === 'houses' ? 'houses' : 'rooms';
+// show results in pages (less to render and download); "Mostrar mais" adds the next page
+const PAGE = view === 'houses' ? 12 : 24;
+const shown = Math.min(400, Math.max(PAGE, Number(sp.get('n')) || PAGE));
 const validDates = q.checkIn && q.checkOut && q.checkOut > q.checkIn;
 const allUnits = await listUnits();
 // neighbourhoods that have published rooms, for the filter
@@ -131,9 +134,12 @@ const points: MapPoint[] = houses.filter((g) => g.property.lat != null && g.prop
     <MapView id="rooms-map" points={points} lazy="open" height={540} lang={lang} />
     {exact.length > 0
       ? view === 'houses'
-        ? <div class="grid-cards">{houses.map((g) => <HouseCard g={g} lang={lang} query={qs} />)}</div>
-        : <div class="grid-cards">{exact.map((r) => <UnitCard r={r} query={qs} lang={lang} />)}</div>
+        ? <div class="grid-cards">{houses.slice(0, shown).map((g) => <HouseCard g={g} lang={lang} query={qs} />)}</div>
+        : <div class="grid-cards">{exact.slice(0, shown).map((r) => <UnitCard r={r} query={qs} lang={lang} />)}</div>
       : <div class="panel empty"><h3>{t(lang, 'no_match_h')}</h3><p class="muted" set:html={t(lang, 'no_match_p', { contact: lp(lang, '/contact') })} /></div>}
+    {(view === 'houses' ? houses.length : exact.length) > shown && (
+      <p class="more-wrap"><a class="btn btn-outline" href={withParam('n', String(shown + PAGE))}>{t(lang, 'show_more', { n: (view === 'houses' ? houses.length : exact.length) - shown })}</a></p>
+    )}
     {near.length > 0 && (
       <>
         <h2 class="near-title">{t(lang, 'near_h')}</h2>
@@ -166,6 +172,7 @@ const points: MapPoint[] = houses.filter((g) => g.property.lat != null && g.prop
   .sort-form :global(.fs-pop) { left: auto; right: 0; }
   .map-toggle[aria-pressed='true'] { background: var(--verde); color: var(--floresta); }
   .near-title { margin-top: 48px; }
+  .more-wrap { text-align: center; margin: 24px 0 0; }
   .empty { margin-top: 8px; }
   @media (max-width: 1200px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
   @media (max-width: 700px) { .res-head { align-items: stretch; } .sort-form { width: 100%; } }
