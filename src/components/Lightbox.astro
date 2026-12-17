@@ -1,13 +1,13 @@
 ---
 // Full-screen photo viewer. Opens from any element with [data-lb-index="n"].
 import { t, type Lang } from '../lib/i18n';
-interface Props { photos: string[]; title: string; lang: Lang }
-const { photos, title, lang } = Astro.props;
+interface Props { photos: string[]; title: string; lang: Lang; labels?: string[] }
+const { photos, title, lang, labels = [] } = Astro.props;
 ---
 {photos.length > 0 && (
-  <dialog class="lb" id="lightbox" aria-label={title} data-photos={JSON.stringify(photos)}>
+  <dialog class="lb" id="lightbox" aria-label={title} data-photos={JSON.stringify(photos)} data-labels={JSON.stringify(labels)}>
     <div class="lb-top">
-      <span class="lb-count" aria-live="polite"></span>
+      <span class="lb-count" aria-live="polite"></span><span class="lb-label"></span>
       <button type="button" class="lb-btn lb-close" aria-label={t(lang, 'close')}>×</button>
     </div>
     <div class="lb-stage">
@@ -24,6 +24,8 @@ const { photos, title, lang } = Astro.props;
   const dlg = document.getElementById('lightbox') as HTMLDialogElement | null;
   if (dlg) {
     const photos: string[] = JSON.parse(dlg.dataset.photos || '[]');
+    const labels: string[] = JSON.parse(dlg.dataset.labels || '[]');
+    const lab = dlg.querySelector<HTMLElement>('.lb-label')!;
     const img = dlg.querySelector<HTMLImageElement>('.lb-img')!;
     const count = dlg.querySelector<HTMLElement>('.lb-count')!;
     const thumbs = [...dlg.querySelectorAll<HTMLButtonElement>('.lb-thumb')];
@@ -32,6 +34,7 @@ const { photos, title, lang } = Astro.props;
       i = (n + photos.length) % photos.length;
       img.src = photos[i];
       count.textContent = `${i + 1} / ${photos.length}`;
+      lab.textContent = labels[i] ?? ''; lab.hidden = !labels[i];
       thumbs.forEach((b, k) => b.classList.toggle('on', k === i));
       thumbs[i]?.scrollIntoView({ block: 'nearest', inline: 'center' });
       [photos[i + 1], photos[i - 1]].forEach((s) => { if (s) new Image().src = s; }); // preload neighbours
@@ -53,7 +56,8 @@ const { photos, title, lang } = Astro.props;
   .lb[open] { display: grid; grid-template-rows: auto 1fr auto; }
   .lb::backdrop { background: rgba(10, 28, 21, .96); }
   .lb-top { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; }
-  .lb-count { font-weight: 600; font-size: .95rem; opacity: .85; }
+  .lb-count { font-weight: 600; font-size: .95rem; opacity: .85; margin-right: auto; }
+  .lb-label { background: rgba(255,255,255,.14); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .85rem; margin-right: 12px; }
   .lb-stage { position: relative; display: grid; place-items: center; min-height: 0; padding: 0 64px; }
   .lb-img { max-width: 100%; max-height: calc(100dvh - 190px); object-fit: contain; border-radius: 12px; user-select: none; }
   .lb-btn { background: rgba(255,255,255,.12); color: #fff; border: 0; width: 46px; height: 46px; border-radius: 50%; font-size: 30px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: background .15s; }

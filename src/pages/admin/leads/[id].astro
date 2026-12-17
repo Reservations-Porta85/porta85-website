@@ -13,7 +13,7 @@ if (Astro.request.method === 'POST') {
   await db().from('lead_events').insert({ lead_id: id, actor: Astro.locals.admin, event: `status:${status}`, data: { lost_reason: lost } });
   return Astro.redirect(`/admin/leads/${id}?ok=1`, 303);
 }
-const { data: l } = await db().from('leads').select('*').eq('id', id).maybeSingle();
+const { data: l } = await db().from('leads').select('*, unit:units(code, property:properties(code))').eq('id', id).maybeSingle();
 if (!l) return Astro.redirect('/admin/leads', 302);
 const { data: events } = await db().from('lead_events').select('*').eq('lead_id', id).order('created_at');
 const plan = l.plan as any;
@@ -31,7 +31,7 @@ const fmt = (s: string) => new Date(s).toLocaleString('pt-PT', { dateStyle: 'sho
       <p><strong>{l.kind === 'booking' ? 'Pedido de reserva' : 'Contacto geral'}</strong> · recebido {fmt(l.created_at)}</p>
       <p>Email: <a href={`mailto:${l.email}?subject=${encodeURIComponent('Porta 85 – your request')}`}>{l.email}</a><br />
         {l.whatsapp && <>WhatsApp: <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${first}, this is Porta 85 about your request`)}`} target="_blank">{l.whatsapp}</a><br /></>}
-        {l.unit_id && <>Unit: <a href={`/rooms/${l.unit_id}`} target="_blank">{l.unit_id}</a><br /></>}
+        {l.unit_id && <>Unit: <strong>{l.unit?.code ?? l.unit_id}</strong>{l.unit?.property?.code && <span class="muted"> (casa {l.unit.property.code})</span>} · <a href={`/pt/rooms/${l.unit?.code ?? l.unit_id}`} target="_blank">ver no site ↗</a> · <a href={`/admin/units/${l.unit_id}`}>editar</a><br /></>}
         {l.check_in && <>Datas: {fmtDate(l.check_in)} → {fmtDate(l.check_out)} · {l.persons} pessoa(s) · {l.stay_type}<br /></>}
         {l.profile && <>Perfil: {l.profile}{l.organisation ? ` · ${l.organisation}` : ''}<br /></>}
         {l.heard_from && <>Como nos conheceu: {l.heard_from}<br /></>}

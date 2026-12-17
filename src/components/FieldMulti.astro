@@ -1,0 +1,70 @@
+---
+// Multiple-choice dropdown for the search bar (e.g. neighbourhoods). Each choice is sent as `name=value`.
+import { t, type Lang } from '../lib/i18n';
+interface Props { name: string; label: string; options: { value: string; label: string; count?: number }[]; values?: string[]; lang: Lang }
+const { name, label, options, values = [], lang } = Astro.props;
+---
+<div class="fm" data-all={t(lang, 'type_all')}>
+  <button type="button" class="fbox fs-btn fm-btn" aria-haspopup="dialog" aria-expanded="false">
+    <span class="fbox-l">{label}</span>
+    <span class="fbox-v fm-val"></span>
+    <svg class="fs-chev" width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="fm-pop" role="dialog" aria-label={label} hidden>
+    <div class="fm-list">
+      {options.map((o) => (
+        <label class="fm-item">
+          <input type="checkbox" name={name} value={o.value} checked={values.includes(o.value)} />
+          <span class="fm-tick"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="fm-text">{o.label}</span>
+          {o.count != null && <span class="fm-count">{o.count}</span>}
+        </label>
+      ))}
+    </div>
+    <div class="pr-foot">
+      <button type="button" class="pr-clear fm-clear">{t(lang, 'cal_clear')}</button>
+      <button type="button" class="btn btn-primary pr-apply fm-apply">{t(lang, 'apply')}</button>
+    </div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.fm').forEach((root) => {
+    if (root.dataset.ready) return; root.dataset.ready = '1';
+    const btn = root.querySelector<HTMLButtonElement>('.fm-btn')!;
+    const pop = root.querySelector<HTMLElement>('.fm-pop')!;
+    const val = root.querySelector<HTMLElement>('.fm-val')!;
+    const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
+    const paint = () => {
+      const on = boxes.filter((b) => b.checked).map((b) => b.closest('label')!.querySelector('.fm-text')!.textContent!);
+      val.textContent = on.length === 0 ? root.dataset.all! : on.length === 1 ? on[0] : `${on[0]} +${on.length - 1}`;
+      val.classList.toggle('empty', on.length === 0);
+    };
+    const open = (v: boolean) => { pop.hidden = !v; btn.classList.toggle('active', v); btn.setAttribute('aria-expanded', String(v)); };
+    btn.addEventListener('click', () => open(pop.hidden));
+    boxes.forEach((b) => b.addEventListener('change', paint));
+    root.querySelector('.fm-clear')!.addEventListener('click', () => { boxes.forEach((b) => (b.checked = false)); paint(); });
+    root.querySelector('.fm-apply')!.addEventListener('click', () => { open(false); root.closest('form')?.requestSubmit(); });
+    document.addEventListener('click', (e) => { if (!pop.hidden && !root.contains(e.target as Node)) open(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+    paint();
+  });
+</script>
+<style is:global>
+  .fm { position: relative; min-width: 0; display: grid; }
+  .fm-pop { position: absolute; z-index: 70; top: calc(100% + 8px); left: 0; width: 280px; max-width: 92vw; background: #fff; border-radius: 20px; border: 1px solid var(--linhas); box-shadow: 0 16px 48px rgba(18,58,43,.16); padding: 10px; display: grid; gap: 8px; }
+  .fm-pop[hidden] { display: none; }
+  .fm-list { max-height: 300px; overflow: auto; display: grid; gap: 2px; }
+  .fm-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; cursor: pointer; margin: 0; font-weight: 500; color: var(--floresta); }
+  .fm-item:hover { background: var(--campo); }
+  .fm-item input { position: absolute; opacity: 0; pointer-events: none; }
+  .fm-tick { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid #B9C6BF; display: grid; place-items: center; background: #fff; flex: none; }
+  .fm-tick svg { opacity: 0; }
+  .fm-item:has(input:checked) { background: var(--menta); font-weight: 700; }
+  .fm-item:has(input:checked) .fm-tick { background: var(--floresta); border-color: var(--floresta); }
+  .fm-item:has(input:checked) .fm-tick svg { opacity: 1; }
+  .fm-item:has(input:focus-visible) { outline: 3px solid var(--verde-escuro); }
+  .fm-text { flex: 1; }
+  .fm-count { font-size: .8rem; color: var(--cinza); }
+  .fm .pr-foot { padding: 8px 6px 2px; }
+  @media (max-width: 700px) { .fm-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; } }
+</style>

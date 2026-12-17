@@ -2,18 +2,24 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import MapView from '../components/MapView.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { houseName } from '../lib/houses';
 import { nextMoveIn, todayISO, type Unit, type Property } from '../lib/data';
-import { fromPrice } from '../lib/search';
-import { t, lp, type Lang } from '../lib/i18n';
+import { fromPrice, fmtDate, eur, isNow } from '../lib/search';
+import { t, lp, locale, type Lang } from '../lib/i18n';
 interface Props { lang: Lang; home: { name: string; properties: Property[]; units: Unit[] } }
 const { lang, home } = Astro.props;
 const today = todayISO();
 const results = home.units
   .map((u) => ({ unit: u, moveIn: nextMoveIn(u, today), near: false, price: fromPrice(u, today), priceIsFrom: true }))
   .filter((r) => r.moveIn)
-  .sort((a, b) => (a.moveIn! < b.moveIn! ? -1 : 1));
+  .sort((a, b) => (a.moveIn! < b.moveIn! ? -1 : a.moveIn! > b.moveIn! ? 1 : a.price - b.price));
 const p = home.properties[0];
-const photos = home.properties.flatMap((x) => x.photos).slice(0, 6);
+// shared-area photos only (each room keeps its own photos on its page)
+const photos = [...new Set(home.properties.flatMap((x) => x.photos ?? []))];
+const name = houseName(lang, p, home.units);
+const firstIn = results[0]?.moveIn ?? null;
+const minPrice = results.length ? Math.min(...results.map((r) => r.price)) : null;
 const studios = home.units.filter((u) => u.kind === 'studio').length;
 const desc = home.properties.map((x) => x.description).find(Boolean);
 const bits = [
@@ -24,12 +30,27 @@ const bits = [
   p.has_elevator ? t(lang, 'elevator') : null,
 ].filter(Boolean).join(' · ');
 ---
-<Base lang={lang} title={home.name} description={`${bits} · ${p.neighbourhood ?? 'Lisboa'}`} image={photos[0]}>
+<Base lang={lang} title={name} description={`${bits} · ${p.neighbourhood ?? 'Lisboa'}`} image={photos[0]}>
   <div class="wrap" style="padding-top:28px">
     <p class="eyebrow">{p.neighbourhood ?? 'Lisboa'}</p>
-    <h1>{home.name}</h1>
+    <h1>{name}</h1>
     <p class="muted">{bits}</p>
-    {photos.length > 0 && <div class="hgallery">{photos.map((src, i) => <img src={src} alt={`${home.name} · ${i + 1}`} loading="lazy" />)}</div>}
+    {results.length > 0 && (
+      <p class="hsum">
+        <span>{firstIn && !isNow(firstIn) ? t(lang, 'house_avail_from', { d: fmtDate(firstIn, undefined, locale(lang)) }) : t(lang, 'avail_now')}</span>
+        {minPrice != null && <span>{t(lang, 'house_price_from', { p: eur(minPrice) })}</span>}
+        <a href="#rooms">{t(lang, 'house_rooms_n', { n: results.length })} ↓</a>
+      </p>
+    )}
+    {photos.length > 0 && (
+      <>
+        <h2 class="h3" style="margin-top:20px">{t(lang, 'house_common_h')}</h2>
+        <div class="hgallery">
+          {photos.slice(0, 8).map((src, i) => <button type="button" class="hg-item" data-lb-index={i}><img src={src} alt={`${name} · ${i + 1}`} loading="lazy" /></button>)}
+          {photos.length > 8 && <button type="button" class="hg-more" data-lb-index="8">+{photos.length - 8}</button>}
+        </div>
+      </>
+    )}
     {desc && <p style="max-width:48em;white-space:pre-line">{desc}</p>}
     {(() => { const g = home.properties.find((x) => x.lat != null && x.lng != null); return g && (
       <>
@@ -39,13 +60,20 @@ const bits = [
         <p class="small muted" style="margin-top:4px">{t(lang, 'location_p')}</p>
       </>
     ); })()}
-    <h2 style="margin-top:36px">{t(lang, 'in_home')}</h2>
+    <h2 style="margin-top:36px" id="rooms">{t(lang, 'house_rooms_h')}</h2>
     {results.length
       ? <div class="grid-cards">{results.map((r) => <UnitCard r={r} lang={lang} />)}</div>
       : <p class="muted">{t(lang, 'all_booked')} <a href={lp(lang, '/rooms')}>{t(lang, 'other_rooms')}</a>.</p>}
   </div>
+  <Lightbox photos={photos} title={name} lang={lang} labels={photos.map(() => t(lang, 'photo_common'))} />
 </Base>
 <style>
   .hgallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 20px 0; }
-  .hgallery img { aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; width: 100%; }
+  .hgallery { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .hg-item, .hg-more { padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 12px; overflow: hidden; aspect-ratio: 4/3; }
+  .hg-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+  .hg-item:hover img { transform: scale(1.03); }
+  .hg-more { background: var(--menta); color: var(--floresta); font: inherit; font-weight: 800; font-size: 1.4rem; }
+  .hsum { display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 700; margin: 10px 0 0; }
+  .hsum a { color: var(--floresta); }
 </style>

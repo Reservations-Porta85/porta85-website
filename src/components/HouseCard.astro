@@ -1,0 +1,54 @@
+---
+// A house in the "by house" view: common-area photo, name, and the rooms that match the search.
+import type { HouseGroup } from '../lib/houses';
+import { houseName } from '../lib/houses';
+import { fmtDate, eur, isNow } from '../lib/search';
+import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
+interface Props { g: HouseGroup; lang: Lang; query?: string }
+const { g, lang, query = '' } = Astro.props;
+const p = g.property;
+const photo = p.photos?.[0] ?? g.units.find((u) => u.photos?.length)?.photos[0];
+const href = lp(lang, `/homes/${g.slug}`) + query;
+const loc = locale(lang);
+const when = (d: string | null) => (d && !isNow(d) ? fmtDate(d, { day: 'numeric', month: 'short' }, loc) : null);
+const title = (u: any) => (lang === 'pt' ? (u.title_pt || ptTitle(u.title)) : u.title);
+const first = when(g.firstMoveIn);
+---
+<article class="hcard">
+  <a class="hcard-img" href={href} style={photo ? `background-image:url('${photo}')` : ''} aria-label={houseName(lang, p, g.units)}>
+    {!photo && <div class="placeholder-photo"><img src="/brand/logo-mono-forest.svg" alt="" /></div>}
+    <span class="tag">{t(lang, 'house_rooms_n', { n: g.results.length })}</span>
+  </a>
+  <div class="hcard-body">
+    <a class="card-title" href={href}>{houseName(lang, p, g.units)}</a>
+    <div class="card-meta">{p.neighbourhood ?? 'Lisboa'}</div>
+    <p class="hcard-sum">
+      <span>{first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now')}</span>
+      <span>{t(lang, 'house_price_from', { p: eur(g.minPrice) })}</span>
+    </p>
+    <ul class="hcard-rooms">
+      {g.results.slice(0, 5).map((r) => (
+        <li>
+          <a href={lp(lang, `/rooms/${r.unit.slug}`) + (r.near && r.moveIn ? query.replace(/in=[^&]*/, `in=${r.moveIn}`) : query)}>{title(r.unit)}</a>
+          <span class="hcard-meta">{when(r.moveIn) ?? t(lang, 'avail_now')} · {eur(r.price)}</span>
+        </li>
+      ))}
+    </ul>
+    {g.results.length > 5 && <p class="small muted" style="margin:0">+{g.results.length - 5}</p>}
+    <a class="btn btn-outline hcard-btn" href={href}>{t(lang, 'house_see')}</a>
+  </div>
+</article>
+<style>
+  .hcard { background: #fff; border-radius: 20px; overflow: hidden; border: 1px solid var(--linhas); box-shadow: var(--shadow); display: grid; grid-template-rows: auto 1fr; }
+  .hcard-img { position: relative; display: block; aspect-ratio: 16 / 10; background: var(--menta) center / cover no-repeat; }
+  .hcard-img .tag { position: absolute; left: 12px; top: 12px; }
+  .hcard-body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 6px; }
+  .hcard-body .card-title { text-decoration: none; color: var(--floresta); }
+  .hcard-sum { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 4px; font-weight: 700; font-size: .9rem; }
+  .hcard-rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; border-top: 1px solid var(--linhas); padding-top: 10px; }
+  .hcard-rooms li { display: grid; gap: 1px; font-size: .9rem; }
+  .hcard-rooms a { color: var(--floresta); font-weight: 600; text-decoration: none; }
+  .hcard-rooms a:hover { text-decoration: underline; }
+  .hcard-meta { color: var(--cinza); font-size: .8rem; }
+  .hcard-btn { margin-top: auto; align-self: flex-start; padding: .45em 1.1em; font-size: .9rem; }
+</style>

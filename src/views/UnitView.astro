@@ -5,6 +5,7 @@ import DateRange from '../components/DateRange.astro';
 import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
 import MapView from '../components/MapView.astro';
 import Lightbox from '../components/Lightbox.astro';
+import { houseName } from '../lib/houses';
 import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
 import { bedLabel, windowLabel } from '../lib/i18n';
@@ -83,7 +84,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
 ---
 <Base lang={lang} title={title} description={`${kindLabel} · ${u.property?.neighbourhood ?? 'Lisboa'} · ${t(lang, 'from')} ${eur(fromPrice(u, today))}${t(lang, 'per_month')}`} image={photos[0]} bookbar>
   <div class="wrap unit">
-    <nav class="crumbs small"><a href={lp(lang, '/rooms')}>{t(lang, 'crumbs_find')}</a> / <a href={lp(lang, `/homes/${u.property?.building_slug}`)}>{u.property?.building_name}</a></nav>
+    <nav class="crumbs small"><a href={lp(lang, '/rooms')}>{t(lang, 'crumbs_find')}</a> / <a href={lp(lang, `/homes/${u.property?.building_slug}`)}>{houseName(lang, u.property, sameHome.length ? [u, ...sameHome] : [u])}</a></nav>
     <div class="gallery">
       {photos.length
         ? photos.slice(0, 5).map((src, i) => <button type="button" class={`g-item ${i === 0 ? 'main' : ''}`} data-lb-index={i} aria-label={`${t(lang, 'photo_open')} ${i + 1}`}><img src={src} alt={`${title} · ${i + 1}`} loading={i ? 'lazy' : 'eager'} /></button>)
@@ -219,7 +220,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
       <button type="button" class="btn btn-primary" id="share-copy" data-done={t(lang, 'copied')} data-label={t(lang, 'copy_link')}>{t(lang, 'copy_link')}</button>
     </div>
   </dialog>
-  <Lightbox photos={photos} title={title} lang={lang} />
+  <Lightbox photos={photos} title={title} lang={lang} labels={photos.map((_, i) => (i < (u.photos ?? []).length ? t(lang, 'photo_room') : t(lang, 'photo_common')))} />
 </Base>
 <script>
   document.getElementById('dates-form')?.addEventListener('dr:change', (e) => (e.currentTarget as HTMLFormElement).requestSubmit());

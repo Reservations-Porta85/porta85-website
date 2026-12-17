@@ -3,6 +3,9 @@ import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
 import FieldSelect from '../components/FieldSelect.astro';
+import FieldMulti from '../components/FieldMulti.astro';
+import HouseCard from '../components/HouseCard.astro';
+import { groupByHouse, houseName } from '../lib/houses';
 import PriceRange from '../components/PriceRange.astro';
 import OfferCards from '../components/OfferCards.astro';
 import { listUnits, stayConfig, todayISO } from '../lib/data';
@@ -29,23 +32,41 @@ const q = {
   kind: sp.get('kind') || undefined,
   bathroom: sp.get('bath') === '1',
 };
+const nbs = sp.getAll('nb').filter(Boolean);
+const sort = ['price_asc', 'price_desc'].includes(sp.get('sort') ?? '') ? sp.get('sort')! : '';
+const view = sp.get('view') === 'houses' ? 'houses' : 'rooms';
 const validDates = q.checkIn && q.checkOut && q.checkOut > q.checkIn;
-const units = (await listUnits()).filter((u) => !offer || !u.offers || u.offers.includes(offer.slug));
-const { exact, near } = search(units, q);
+const allUnits = await listUnits();
+// neighbourhoods that have published rooms, for the filter
+const nbCount = new Map<string, number>();
+for (const u of allUnits) { const n = u.property?.neighbourhood; if (n) nbCount.set(n, (nbCount.get(n) ?? 0) + 1); }
+const nbOptions = [...nbCount.entries()].sort((a, b) => a[0].localeCompare(b[0], 'pt')).map(([n, c]) => ({ value: n, label: n === 'Lisbon' ? 'Lisboa' : n, count: c }));
+const units = allUnits
+  .filter((u) => !offer || !u.offers || u.offers.includes(offer.slug))
+  .filter((u) => !nbs.length || nbs.includes(u.property?.neighbourhood ?? ''));
+const found = search(units, q);
+// sorting applies to each section on its own
+const order = (rs: typeof found.exact) => (sort === 'price_asc' ? [...rs].sort((a, b) => a.price - b.price) : sort === 'price_desc' ? [...rs].sort((a, b) => b.price - a.price) : rs);
+const exact = order(found.exact), near = order(found.near);
+const houses = groupByHouse(exact);
+const housesNear = groupByHouse(near);
+// links that keep the current search but change one parameter
+const withParam = (k: string, v: string | null) => { const x = new URLSearchParams(sp); if (v == null) x.delete(k); else x.set(k, v); const str = x.toString(); return Astro.url.pathname + (str ? `?${str}` : ''); };
 const keep = new URLSearchParams();
 if (validDates) { keep.set('in', q.checkIn!); keep.set('out', q.checkOut!); }
 const qs = keep.toString() ? `?${keep}` : '';
 const loc = locale(lang);
-// one pin per house, labelled with the lowest monthly price among the results
+// one pin per house: lowest price as label; popup with the house, first move-in, price from and its rooms
 const esc = (x: unknown) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
-const byHouse = new Map<string, typeof exact>();
-for (const r of exact) { const p = r.unit.property; if (p?.lat == null || p?.lng == null) continue; const k = r.unit.property_id; byHouse.set(k, [...(byHouse.get(k) ?? []), r]); }
-const points: MapPoint[] = [...byHouse.values()].map((rs) => {
-  const p = rs[0].unit.property!;
-  const min = Math.min(...rs.map((r) => r.price));
-  const list = rs.slice(0, 4).map((r) => `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${qs}">${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a> · ${eur(r.price)}</li>`).join('');
-  const more = rs.length > 4 ? `<li>+${rs.length - 4}</li>` : '';
-  return { lat: p.lat!, lng: p.lng!, label: eur(min), title: p.neighbourhood ?? p.building_name ?? '', html: `<strong>${esc(p.neighbourhood ?? p.building_name ?? '')}</strong><ul>${list}${more}</ul>` };
+const points: MapPoint[] = houses.filter((g) => g.property.lat != null && g.property.lng != null).map((g) => {
+  const p = g.property;
+  const name = houseName(lang, p, g.units);
+  const href = lp(lang, `/homes/${g.slug}`) + qs;
+  const first = g.firstMoveIn && g.firstMoveIn > today ? fmtDate(g.firstMoveIn, undefined, loc) : null;
+  const list = g.results.slice(0, 3).map((r) => `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${qs}">${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a> · ${eur(r.price)}</li>`).join('');
+  const more = g.results.length > 3 ? `<li>+${g.results.length - 3}</li>` : '';
+  return { lat: p.lat!, lng: p.lng!, label: eur(g.minPrice), title: name,
+    html: `<a href="${href}" class="pop-house">${esc(name)}</a><div class="pop-facts">${esc(first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now'))}<br>${esc(t(lang, 'house_price_from', { p: eur(g.minPrice) }))}</div><ul>${list}${more}</ul><a href="${href}" class="pop-btn">${esc(t(lang, 'house_see'))} →</a>` };
 });
 ---
 <Base lang={lang} title={t(lang, 'rooms_title')} description={t(lang, 'rooms_desc')}>
@@ -57,6 +78,9 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
         {offer && <input type="hidden" name="offer" value={offer.slug} />}
         <PriceRange lang={lang} min={q.minBudget} max={q.maxBudget} />
         <FieldSelect name="kind" label={t(lang, 'type')} value={q.kind ?? ''} options={[{ value: '', label: t(lang, 'type_all') }, { value: 'room', label: t(lang, 'rooms') }, { value: 'studio', label: t(lang, 'studios') }]} />
+        <FieldMulti name="nb" label={t(lang, 'nb')} options={nbOptions} values={nbs} lang={lang} />
+        {view === 'houses' && <input type="hidden" name="view" value="houses" />}
+        {sort && <input type="hidden" name="sort" value={sort} />}
         <label class="tchip bath"><input type="checkbox" name="bath" value="1" checked={q.bathroom} /><span class="tick"><svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true"><path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>{t(lang, 'private_bath')}</span></label>
         <button class="btn btn-primary btn-search" type="submit">{t(lang, 'search')}</button>
       </form>
@@ -66,7 +90,13 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
   <section class="wrap results">
     <div class="chips-row">
       <OfferCards lang={lang} offers={cfg.offers} today={today} selected={offer?.slug} compact />
+      <div class="view-btns">
+      <a class="view-toggle" href={withParam('view', view === 'houses' ? null : 'houses')}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{view === 'houses' ? <><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></> : <><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></>}</svg>
+        <span>{view === 'houses' ? t(lang, 'view_rooms') : t(lang, 'view_houses')}</span>
+      </a>
       {points.length > 0 && <button type="button" class="map-toggle" data-map-open="rooms-map" aria-pressed="false" data-show={t(lang, 'map_show')} data-hide={t(lang, 'map_hide')}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>{t(lang, 'map_show')}</span></button>}
+      </div>
     </div>
     {offer && <p class="offer-blurb">{lang === 'pt' ? offer.blurb_pt : offer.blurb_en}</p>}
     <div class="res-head">
@@ -75,18 +105,26 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
         ? t(lang, 'offer_res', { n: exact.length, o: lang === 'pt' ? offer.name_pt : offer.name_en, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
         : validDates
         ? t(lang, 'res_dates', { n: exact.length, a: fmtDate(q.checkIn!, undefined, loc), b: fmtDate(q.checkOut!, undefined, loc) })
-        : t(lang, 'res_all', { n: exact.length })}
+        : t(lang, sort ? 'res_all_sorted' : 'res_all', { n: exact.length })}
     </p>
+    <form method="get" class="sort-form">
+      {[...sp.entries()].filter(([k]) => k !== 'sort').map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+      <FieldSelect name="sort" label={t(lang, 'sort')} value={sort} submitOnChange options={[{ value: '', label: t(lang, 'sort_rec') }, { value: 'price_asc', label: t(lang, 'sort_asc') }, { value: 'price_desc', label: t(lang, 'sort_desc') }]} />
+    </form>
     </div>
     <MapView id="rooms-map" points={points} lazy="open" height={440} lang={lang} />
     {exact.length > 0
-      ? <div class="grid-cards">{exact.map((r) => <UnitCard r={r} query={qs} lang={lang} />)}</div>
+      ? view === 'houses'
+        ? <div class="grid-cards">{houses.map((g) => <HouseCard g={g} lang={lang} query={qs} />)}</div>
+        : <div class="grid-cards">{exact.map((r) => <UnitCard r={r} query={qs} lang={lang} />)}</div>
       : <div class="panel empty"><h3>{t(lang, 'no_match_h')}</h3><p class="muted" set:html={t(lang, 'no_match_p', { contact: lp(lang, '/contact') })} /></div>}
     {near.length > 0 && (
       <>
         <h2 class="near-title">{t(lang, 'near_h')}</h2>
         <p class="muted">{t(lang, 'near_p')}</p>
-        <div class="grid-cards">{near.map((r) => <UnitCard r={r} query={`?in=${r.moveIn}&out=${q.checkOut}`} lang={lang} />)}</div>
+        {view === 'houses'
+          ? <div class="grid-cards">{housesNear.map((g) => <HouseCard g={g} lang={lang} query={`?in=${g.firstMoveIn}&out=${q.checkOut}`} />)}</div>
+          : <div class="grid-cards">{near.map((r) => <UnitCard r={r} query={`?in=${r.moveIn}&out=${q.checkOut}`} lang={lang} />)}</div>}
       </>
     )}
   </section>
@@ -97,16 +135,22 @@ const points: MapPoint[] = [...byHouse.values()].map((rs) => {
 </script>
 <style>
   .search-head { background: #fff; border-bottom: 1px solid var(--linhas); padding: 32px 0 24px; }
-  .filters { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) minmax(0, .9fr) auto auto; align-items: stretch; }
+  .filters { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1fr) auto auto; align-items: stretch; }
   .results { padding-top: 28px; }
   .offer-blurb { font-weight: 600; margin: 0 0 4px; }
-  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .res-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .chips-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
   .chips-row :global(.offer-chips) { margin: 0; }
   .map-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; border: 0; background: var(--floresta); color: #fff; font: inherit; font-weight: 700; font-size: .875rem; cursor: pointer; box-shadow: 0 6px 16px rgba(18,58,43,.18); transition: transform .15s; }
-  .map-toggle:hover { transform: translateY(-1px); }
+  .map-toggle:hover, .view-toggle:hover { transform: translateY(-1px); }
+  .view-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .view-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px; background: #fff; color: var(--floresta); border: 1.5px solid var(--floresta); font-weight: 700; font-size: .875rem; text-decoration: none; transition: transform .15s; }
+  .sort-form { margin: 0; min-width: 210px; }
+  .sort-form :global(.fs-btn) { min-height: 48px; padding-top: 4px; padding-bottom: 4px; background: #fff; border-color: var(--campo-borda); }
+  .sort-form :global(.fs-pop) { left: auto; right: 0; }
   .map-toggle[aria-pressed='true'] { background: var(--verde); color: var(--floresta); }
   .near-title { margin-top: 48px; }
   .empty { margin-top: 8px; }
-  @media (max-width: 1100px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
+  @media (max-width: 1200px) { .filters { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .filters :global(.dr), .filters .bath, .filters .btn { grid-column: 1 / -1; } }
+  @media (max-width: 700px) { .res-head { align-items: stretch; } .sort-form { width: 100%; } }
 </style>

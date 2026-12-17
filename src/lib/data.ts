@@ -276,7 +276,7 @@ function mapUnitRow(r: any): Unit {
     name: p.name,
     address: p.address,
     neighbourhood: b?.neighbourhood ?? p.neighbourhood ?? neighbourhoodFrom(r.vivin_title),
-    building_slug: b?.slug ?? slugify(p.id),
+    building_slug: b?.slug ?? slugify(p.code ?? p.id),
     building_name: b?.name ?? p.name,
     rooms_count: p.rooms_count,
     bathrooms_count: p.bathrooms_count,

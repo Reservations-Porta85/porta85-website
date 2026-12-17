@@ -4,7 +4,7 @@ import { db } from '../../../lib/data';
 import { fmtDate } from '../../../lib/search';
 const status = Astro.url.searchParams.get('status') ?? 'open';
 const kind = Astro.url.searchParams.get('kind') ?? '';
-let q = db().from('leads').select('id,kind,unit_id,name,email,whatsapp,check_in,check_out,status,lost_reason,created_at').order('created_at', { ascending: false }).limit(500);
+let q = db().from('leads').select('id,kind,unit_id,unit:units(code),name,email,whatsapp,check_in,check_out,status,lost_reason,created_at').order('created_at', { ascending: false }).limit(500);
 if (status === 'open') q = q.in('status', ['new', 'contacted']);
 else if (status !== 'all') q = q.eq('status', status);
 if (kind) q = q.eq('kind', kind);
@@ -27,7 +27,7 @@ const tabs = [['open', 'Em aberto'], ['new', 'Novos'], ['contacted', 'Em contact
           <td><a href={`/admin/leads/${l.id}`}>{new Date(l.created_at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</a></td>
           <td><span class={`st st-${l.status}`}>{label[l.status]}</span>{l.lost_reason && <div class="small muted">{l.lost_reason}</div>}</td>
           <td><a href={`/admin/leads/${l.id}`}><strong>{l.name}</strong></a>{l.kind === 'contact' && <div class="small muted">Contacto geral</div>}</td>
-          <td>{l.unit_id ?? '—'}</td>
+          <td>{l.unit_id ? <a href={`/admin/units/${l.unit_id}`}>{l.unit?.code ?? l.unit_id}</a> : '—'}</td>
           <td>{l.check_in ? `${fmtDate(l.check_in)} → ${fmtDate(l.check_out)}` : '—'}</td>
           <td class="small">{l.email}{l.whatsapp && <div>{l.whatsapp}</div>}</td>
         </tr>
