@@ -1,6 +1,6 @@
 ---
 // "Para proprietários": landing page to rent houses from owners (whole house, fixed rent, 3–5 years).
-// Draft: not linked in the menu and not indexed until approved.
+// Linked from the footer (not the main menu).
 import Base from '../layouts/Base.astro';
 import { getSetting } from '../lib/data';
 import { lp, type Lang } from '../lib/i18n';
@@ -30,7 +30,7 @@ const C = pt ? {
   usesH: 'Como usamos a sua casa',
   uses: [
     ['Quartos para estudantes e profissionais', 'Arrendamos os quartos a médio e longo prazo, com contrato e regras claras para todos os inquilinos.'],
-    ['Casa completa para empresas', 'Alojamos colaboradores de multinacionais que vêm trabalhar para Lisboa.'],
+    ['Casa completa, para clientes exigentes', 'Arrendamos a casa completa a empresas e a clientes particulares de elevado património (HNW), para estadias de média e longa duração. Um público exigente, que valoriza e respeita a casa.'],
   ],
   stepsH: 'Como funciona',
   steps: [
@@ -45,7 +45,7 @@ const C = pt ? {
   aboutH: 'Quem somos',
   about: [
     'A Porta 85 começou no mercado com arrendamentos para empresas: alojamos colaboradores de multinacionais que vêm trabalhar para Lisboa. Hoje gerimos mais de 70 casas e 350 quartos na cidade.',
-    'No último ano, a Porta 85 adquiriu a Habyt Portugal e a Joivy Portugal. A empresa é liderada por Guilherme Lopes da Costa, com mais de 6 anos de experiência como CEO e General Manager neste mercado.',
+    'No último ano, a Porta 85 adquiriu a Habyt Portugal e a Joivy Portugal. A empresa é liderada por Guilherme Lopes da Costa, com mais de 6 anos de experiência a gerir empresas neste mercado.',
   ],
   faqH: 'Perguntas frequentes',
   faq: [
@@ -77,7 +77,7 @@ const C = pt ? {
   usesH: 'How we use your home',
   uses: [
     ['Rooms for students and professionals', 'We rent the rooms for mid and long stays, with a contract and clear rules for every tenant.'],
-    ['Whole home for companies', 'We house employees of multinational companies who come to work in Lisbon.'],
+    ['The whole home, for discerning clients', 'We rent the whole home to companies and to high-net-worth private clients (HNW), for mid and long stays. A discerning clientele that values and respects the home.'],
   ],
   stepsH: 'How it works',
   steps: [
@@ -92,7 +92,7 @@ const C = pt ? {
   aboutH: 'Who we are',
   about: [
     'Porta 85 started out renting homes to companies: we house employees of multinationals who come to work in Lisbon. Today we manage more than 70 homes and 350 rooms in the city.',
-    'Over the last year, Porta 85 acquired Habyt Portugal and Joivy Portugal. The company is led by Guilherme Lopes da Costa, who has more than 6 years of experience as CEO and General Manager in this market.',
+    'Over the last year, Porta 85 acquired Habyt Portugal and Joivy Portugal. The company is led by Guilherme Lopes da Costa, who has more than 6 years of experience running companies in this market.',
   ],
   faqH: 'Frequently asked questions',
   faq: [
@@ -109,7 +109,7 @@ const C = pt ? {
 };
 const TYPES = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T5+'];
 ---
-<Base lang={lang} title={C.title} description={C.desc} noindex>
+<Base lang={lang} title={C.title} description={C.desc}>
   <section class="o-hero">
     <div class="wrap o-hero-in">
       <div>

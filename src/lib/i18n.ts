@@ -19,7 +19,7 @@ export const langOf = (url: URL): Lang => (url.pathname === '/pt' || url.pathnam
 export const locale = (lang: Lang) => (lang === 'pt' ? 'pt-PT' : 'en-GB');
 
 const en = {
-  nav_how: 'How it works', nav_faq: 'FAQ', nav_contact: 'Contact', nav_find: 'Find a room', menu: 'Open menu', skip: 'Skip to content',
+  foot_owners: 'For property owners', nav_how: 'How it works', nav_faq: 'FAQ', nav_contact: 'Contact', nav_find: 'Find a room', menu: 'Open menu', skip: 'Skip to content',
   meta_default: 'Rooms and studios in Lisbon for students and young professionals. Transparent prices, bills included, no service fees.',
   foot_about: 'Rooms and studios in Lisbon for students and young professionals. A Lisbon company, with transparent prices and no service fees.',
   foot_stay: 'Stay with us', foot_studios: 'Studios', foot_contact: 'Contact', foot_send: 'Send a message', foot_legal: 'Legal',
@@ -119,7 +119,7 @@ const en = {
 type Dict = typeof en;
 
 const pt: Dict = {
-  nav_how: 'Como funciona', nav_faq: 'Perguntas', nav_contact: 'Contacto', nav_find: 'Encontrar quarto', menu: 'Abrir menu', skip: 'Saltar para o conteúdo',
+  foot_owners: 'Para proprietários', nav_how: 'Como funciona', nav_faq: 'Perguntas', nav_contact: 'Contacto', nav_find: 'Encontrar quarto', menu: 'Abrir menu', skip: 'Saltar para o conteúdo',
   meta_default: 'Quartos e estúdios em Lisboa para estudantes e jovens profissionais. Preços transparentes, despesas incluídas, sem taxas de serviço.',
   foot_about: 'Quartos e estúdios em Lisboa para estudantes e jovens profissionais. Uma empresa de Lisboa, com preços transparentes e sem taxas de serviço.',
   foot_stay: 'Viver connosco', foot_studios: 'Estúdios', foot_contact: 'Contacto', foot_send: 'Enviar mensagem', foot_legal: 'Legal',

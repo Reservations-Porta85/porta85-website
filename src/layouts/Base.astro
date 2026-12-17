@@ -78,6 +78,7 @@ const fullTitle = title.includes('Porta 85') ? title : `${title} · Porta 85`;
             <li><a href="mailto:reservations@porta85.com">reservations@porta85.com</a></li>
             <li><a href={`https://wa.me/${whatsapp}`} rel="noopener">WhatsApp</a></li>
             <li><a href={lp(lang, '/contact')}>{t(lang, 'foot_send')}</a></li>
+            <li><a href={lp(lang, lang === 'pt' ? '/proprietarios' : '/owners')}>{t(lang, 'foot_owners')}</a></li>
           </ul>
         </div>
         <div>
