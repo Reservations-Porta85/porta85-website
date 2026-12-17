@@ -6,8 +6,13 @@ export function lp(lang: Lang, path: string) {
   return path === '/' ? '/pt' : `/pt${path}`;
 }
 /** Same page in the other language. */
+// pages whose address is translated (English path → Portuguese path, both without /pt)
+const TRANSLATED: Record<string, string> = { '/owners': '/proprietarios' };
 export function altPath(url: URL, to: Lang) {
-  const p = url.pathname.replace(/^\/pt(?=\/|$)/, '') || '/';
+  let p = url.pathname.replace(/^\/pt(?=\/|$)/, '') || '/';
+  const enOf = Object.entries(TRANSLATED).find(([, ptp]) => ptp === p)?.[0];
+  if (to === 'pt' && TRANSLATED[p]) p = TRANSLATED[p];
+  if (to === 'en' && enOf) p = enOf;
   return lp(to, p) + url.search;
 }
 export const langOf = (url: URL): Lang => (url.pathname === '/pt' || url.pathname.startsWith('/pt/') ? 'pt' : 'en');

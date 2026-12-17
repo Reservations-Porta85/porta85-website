@@ -1,0 +1,229 @@
+---
+// "Para proprietários": landing page to rent houses from owners (whole house, fixed rent, 3–5 years).
+// Draft: not linked in the menu and not indexed until approved.
+import Base from '../layouts/Base.astro';
+import { getSetting } from '../lib/data';
+import { lp, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const pt = lang === 'pt';
+const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
+const sent = Astro.url.searchParams.get('sent') === '1';
+const error = Astro.url.searchParams.get('error');
+const self = lp(lang, pt ? '/proprietarios' : '/owners');
+
+const C = pt ? {
+  title: 'Para proprietários · Arrende a sua casa sem preocupações · Porta 85',
+  desc: 'A Porta 85 arrenda a sua casa em Lisboa por 3 a 5 anos, paga a renda no dia acordado e trata de tudo. T0 a T5, mobilada ou não.',
+  eyebrow: 'Para proprietários',
+  h1: 'Tem uma casa em Lisboa? Arrendamos por si, sem preocupações.',
+  lead: 'A Porta 85 arrenda a sua casa inteira por 3 a 5 anos, paga a renda todos os meses no dia acordado e trata de tudo o resto.',
+  cta: 'Avaliar a minha casa', wa: 'Falar no WhatsApp',
+  stats: [['70+', 'casas em Lisboa'], ['350+', 'quartos'], ['40+', 'apartamentos para empresas'], ['9', 'anos de atividade']],
+  benefitsH: 'O que ganha',
+  benefits: [
+    ['Renda certa, todos os meses', 'Uma renda fixa, paga sempre até ao dia acordado (por exemplo, dia 1 de cada mês).'],
+    ['Contrato de 3 a 5 anos', 'Estabilidade e um único contrato, connosco. Sem procurar inquilinos a cada ano.'],
+    ['Zero gestão', 'Inquilinos, contratos, limpezas, contas e comunicação: tratamos nós de tudo.'],
+    ['Mobiliário e pequenas manutenções por nossa conta', 'Só as obras estruturais ficam a cargo do proprietário.'],
+  ],
+  usesH: 'Como usamos a sua casa',
+  uses: [
+    ['Quartos para estudantes e profissionais', 'Arrendamos os quartos a médio e longo prazo, com contrato e regras claras para todos os inquilinos.'],
+    ['Casa completa para empresas', 'Alojamos colaboradores de multinacionais que vêm trabalhar para Lisboa.'],
+  ],
+  stepsH: 'Como funciona',
+  steps: [
+    ['Envie-nos os dados da casa', 'Leva dois minutos. Se já tiver um anúncio ou fotografias, melhor.'],
+    ['Visitamos a casa', 'Combinamos uma visita para conhecer a casa e responder às suas perguntas.'],
+    ['Recebe a nossa proposta', 'Renda, duração do contrato e condições, por escrito.'],
+    ['Assinamos o contrato', 'Um contrato de arrendamento de 3 a 5 anos, entre si e a Porta 85.'],
+    ['Nós tratamos do resto', 'Mobilamos, preparamos a casa e encontramos os inquilinos. Recebe a renda todos os meses.'],
+  ],
+  lookH: 'Que casas procuramos',
+  look: ['Em Lisboa', 'De T0 a T5', 'Mobiladas ou não (podemos mobilar nós)', 'Bem servidas de transportes, de preferência perto de universidades ou do metro'],
+  aboutH: 'Quem somos',
+  about: [
+    'A Porta 85 começou no mercado com arrendamentos para empresas: alojamos colaboradores de multinacionais que vêm trabalhar para Lisboa. Hoje gerimos mais de 70 casas e 350 quartos na cidade.',
+    'No último ano, a Porta 85 adquiriu a Habyt Portugal e a Joivy Portugal. A empresa é liderada por Guilherme Lopes da Costa, com mais de 6 anos de experiência como CEO e General Manager neste mercado.',
+  ],
+  faqH: 'Perguntas frequentes',
+  faq: [
+    ['Com quem faço o contrato?', 'Com a Porta 85 (GLC85 Consulting, Unipessoal Lda). Somos nós o seu inquilino e somos nós que lhe pagamos a renda.'],
+    ['Quanto tempo dura o contrato?', 'Normalmente entre 3 e 5 anos.'],
+    ['Quando recebo a renda?', 'Todos os meses, até ao dia acordado no contrato (por exemplo, dia 1).'],
+    ['Quem paga o mobiliário e as reparações?', 'O mobiliário e as pequenas manutenções ficam por nossa conta. Só as obras estruturais ficam a cargo do proprietário.'],
+    ['A casa tem de estar mobilada?', 'Não. Aceitamos casas mobiladas ou vazias.'],
+    ['Que tipo de casas procuram?', 'Casas em Lisboa, de T0 a T5.'],
+  ],
+  formH: 'Fale-nos da sua casa', formLead: 'Respondemos em 24 horas úteis. Sem compromisso.',
+  f: { name: 'Nome', phone: 'Telemóvel', email: 'Email', area: 'Morada ou zona', areaPh: 'ex.: Rua…, Arroios', type: 'Tipologia', furnished: 'Mobilada?', fYes: 'Sim', fNo: 'Não', fPart: 'Parcialmente', from: 'Disponível a partir de', link: 'Link do anúncio', linkPh: 'Se a casa já estiver anunciada (Idealista, etc.)', photos: 'Fotografias', photosHint: 'Até 8 fotografias, máximo 8 MB cada.', msg: 'Mensagem', optional: '(opcional)', consent: `Aceito a <a href="${lp(lang, '/legal/privacy')}">política de privacidade</a> e que a Porta 85 me contacte sobre a minha casa.`, send: 'Enviar' },
+  sentH: 'Obrigado! Recebemos os dados da sua casa.', sentP: 'Entramos em contacto em 24 horas úteis. Enviámos-lhe também um email de confirmação.',
+} : {
+  title: 'For property owners · Rent out your home with no hassle · Porta 85',
+  desc: 'Porta 85 rents your whole home in Lisbon for 3 to 5 years, pays the rent on the agreed day and takes care of everything. Studio to 5 bedrooms, furnished or not.',
+  eyebrow: 'For property owners',
+  h1: 'Own a home in Lisbon? We rent it from you, with no hassle.',
+  lead: 'Porta 85 rents your whole home for 3 to 5 years, pays the rent every month on the agreed day and takes care of everything else.',
+  cta: 'Get my home assessed', wa: 'Chat on WhatsApp',
+  stats: [['70+', 'homes in Lisbon'], ['350+', 'rooms'], ['40+', 'apartments for companies'], ['9', 'years in business']],
+  benefitsH: 'What you get',
+  benefits: [
+    ['The same rent, every month', 'A fixed rent, always paid by the agreed day (for example, the 1st of each month).'],
+    ['A 3 to 5-year contract', 'Stability and one single contract, with us. No looking for tenants every year.'],
+    ['Zero management', 'Tenants, contracts, cleaning, bills and communication: we take care of it all.'],
+    ['Furniture and small repairs on us', 'Only structural works are the owner\'s responsibility.'],
+  ],
+  usesH: 'How we use your home',
+  uses: [
+    ['Rooms for students and professionals', 'We rent the rooms for mid and long stays, with a contract and clear rules for every tenant.'],
+    ['Whole home for companies', 'We house employees of multinational companies who come to work in Lisbon.'],
+  ],
+  stepsH: 'How it works',
+  steps: [
+    ['Send us your home\'s details', 'It takes two minutes. If you already have a listing or photos, even better.'],
+    ['We visit the home', 'We arrange a visit to see the home and answer your questions.'],
+    ['You get our offer', 'Rent, contract length and conditions, in writing.'],
+    ['We sign the contract', 'A 3 to 5-year rental contract between you and Porta 85.'],
+    ['We take care of the rest', 'We furnish and prepare the home and find the tenants. You get the rent every month.'],
+  ],
+  lookH: 'Homes we are looking for',
+  look: ['In Lisbon', 'Studio to 5 bedrooms', 'Furnished or not (we can furnish it)', 'Close to public transport, ideally near universities or the metro'],
+  aboutH: 'Who we are',
+  about: [
+    'Porta 85 started out renting homes to companies: we house employees of multinationals who come to work in Lisbon. Today we manage more than 70 homes and 350 rooms in the city.',
+    'Over the last year, Porta 85 acquired Habyt Portugal and Joivy Portugal. The company is led by Guilherme Lopes da Costa, who has more than 6 years of experience as CEO and General Manager in this market.',
+  ],
+  faqH: 'Frequently asked questions',
+  faq: [
+    ['Who do I sign the contract with?', 'With Porta 85 (GLC85 Consulting, Unipessoal Lda). We are your tenant and we pay you the rent.'],
+    ['How long is the contract?', 'Usually between 3 and 5 years.'],
+    ['When do I get the rent?', 'Every month, by the day agreed in the contract (for example, the 1st).'],
+    ['Who pays for furniture and repairs?', 'Furniture and small repairs are on us. Only structural works are the owner\'s responsibility.'],
+    ['Does the home need to be furnished?', 'No. We take furnished or empty homes.'],
+    ['What kind of homes are you looking for?', 'Homes in Lisbon, from studios to 5 bedrooms.'],
+  ],
+  formH: 'Tell us about your home', formLead: 'We reply within 24 working hours. No commitment.',
+  f: { name: 'Name', phone: 'Phone', email: 'Email', area: 'Address or area', areaPh: 'e.g. Rua…, Arroios', type: 'Type', furnished: 'Furnished?', fYes: 'Yes', fNo: 'No', fPart: 'Partly', from: 'Available from', link: 'Listing link', linkPh: 'If the home is already listed (Idealista, etc.)', photos: 'Photos', photosHint: 'Up to 8 photos, 8 MB each.', msg: 'Message', optional: '(optional)', consent: `I accept the <a href="${lp(lang, '/legal/privacy')}">privacy policy</a> and that Porta 85 contacts me about my home.`, send: 'Send' },
+  sentH: 'Thank you! We have received your home\'s details.', sentP: 'We will get in touch within 24 working hours. We have also sent you a confirmation email.',
+};
+const TYPES = ['T0', 'T1', 'T2', 'T3', 'T4', 'T5', 'T5+'];
+---
+<Base lang={lang} title={C.title} description={C.desc} noindex>
+  <section class="o-hero">
+    <div class="wrap o-hero-in">
+      <div>
+        <p class="eyebrow">{C.eyebrow}</p>
+        <h1>{C.h1}</h1>
+        <p class="o-lead">{C.lead}</p>
+        <div class="o-ctas">
+          <a class="btn btn-primary" href="#form">{C.cta}</a>
+          <a class="btn btn-outline" href={`https://wa.me/${whatsapp}`} rel="noopener">{C.wa}</a>
+        </div>
+      </div>
+      <ul class="o-stats">{C.stats.map(([n, l]) => <li><strong>{n}</strong><span>{l}</span></li>)}</ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <h2>{C.benefitsH}</h2>
+      <div class="o-grid4">{C.benefits.map(([h, p], i) => <div class="o-card"><span class="o-num">{i + 1}</span><h3>{h}</h3><p class="muted">{p}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="section menta">
+    <div class="wrap">
+      <h2>{C.usesH}</h2>
+      <div class="o-grid2">{C.uses.map(([h, p]) => <div class="o-card"><h3>{h}</h3><p class="muted">{p}</p></div>)}</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap o-two">
+      <div>
+        <h2>{C.stepsH}</h2>
+        <ol class="o-steps">{C.steps.map(([h, p]) => <li><strong>{h}</strong><span class="muted">{p}</span></li>)}</ol>
+      </div>
+      <div>
+        <h2>{C.lookH}</h2>
+        <ul class="o-check">{C.look.map((x) => <li>{x}</li>)}</ul>
+        <h2 style="margin-top:36px">{C.aboutH}</h2>
+        {C.about.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section menta" id="form">
+    <div class="wrap o-two">
+      <div>
+        <h2>{C.formH}</h2>
+        <p class="muted">{C.formLead}</p>
+        <h3 style="margin-top:28px">{C.faqH}</h3>
+        <div class="faq">{C.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div>
+      </div>
+      <div class="panel">
+        {sent ? <div class="notice"><h3>{C.sentH}</h3><p>{C.sentP}</p></div> : (
+          <form method="post" action="/api/owner" enctype="multipart/form-data">
+            <input type="hidden" name="lang" value={lang} /><input type="hidden" name="return" value={self} />
+            {error && <p class="notice error">{error}</p>}
+            <div class="hp" aria-hidden="true"><label>Leave empty<input name="website" tabindex="-1" autocomplete="off" /></label></div>
+            <div class="o-form">
+              <div class="field"><label for="o-name">{C.f.name}</label><input id="o-name" name="name" required autocomplete="name" /></div>
+              <div class="field"><label for="o-phone">{C.f.phone}</label><input id="o-phone" name="phone" type="tel" inputmode="tel" required autocomplete="tel" placeholder="+351 912 345 678" /></div>
+              <div class="field full"><label for="o-email">{C.f.email}</label><input id="o-email" name="email" type="email" required autocomplete="email" /></div>
+              <div class="field full"><label for="o-area">{C.f.area}</label><input id="o-area" name="area" required placeholder={C.f.areaPh} /></div>
+              <div class="field"><label for="o-type">{C.f.type}</label><select id="o-type" name="typology" required><option value="">—</option>{TYPES.map((x) => <option>{x}</option>)}</select></div>
+              <div class="field"><label for="o-furn">{C.f.furnished}</label><select id="o-furn" name="furnished"><option value="">—</option><option value="yes">{C.f.fYes}</option><option value="no">{C.f.fNo}</option><option value="partly">{C.f.fPart}</option></select></div>
+              <div class="field"><label for="o-from">{C.f.from} <span class="optional">{C.f.optional}</span></label><input id="o-from" name="available_from" type="date" /></div>
+              <div class="field"><label for="o-link">{C.f.link} <span class="optional">{C.f.optional}</span></label><input id="o-link" name="listing_url" type="url" placeholder="https://" title={C.f.linkPh} /></div>
+              <div class="field full"><label for="o-photos">{C.f.photos} <span class="optional">{C.f.optional}</span></label><input id="o-photos" name="photos" type="file" accept="image/*" multiple /><small class="muted">{C.f.photosHint}</small></div>
+              <div class="field full"><label for="o-msg">{C.f.msg} <span class="optional">{C.f.optional}</span></label><textarea id="o-msg" name="message" rows="4"></textarea></div>
+            </div>
+            <label class="checkbox"><input type="checkbox" name="consent" value="1" required /> <span set:html={C.f.consent} /></label>
+            <button class="btn btn-primary btn-block" type="submit">{C.f.send}</button>
+          </form>
+        )}
+      </div>
+    </div>
+  </section>
+</Base>
+<script>
+  // keep the photo picker within the limits before uploading
+  const input = document.getElementById('o-photos') as HTMLInputElement | null;
+  input?.addEventListener('change', () => {
+    const files = [...(input.files ?? [])];
+    const tooMany = files.length > 8, tooBig = files.some((f) => f.size > 8 * 1024 * 1024);
+    input.setCustomValidity(tooMany ? 'Máx. 8 / Max 8' : tooBig ? 'Máx. 8 MB' : '');
+    input.reportValidity();
+  });
+</script>
+<style>
+  .o-hero { background: linear-gradient(180deg, #fff 0%, var(--menta) 100%); padding: 56px 0 48px; border-bottom: 1px solid var(--linhas); }
+  .o-hero-in { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+  .o-hero h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; margin: 0 0 16px; }
+  .o-lead { font-size: 1.15rem; max-width: 34em; }
+  .o-ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .o-stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .o-stats li { background: #fff; border-radius: 18px; padding: 20px; box-shadow: var(--shadow); display: grid; gap: 2px; }
+  .o-stats strong { font-size: 2.2rem; line-height: 1; color: var(--floresta); }
+  .o-stats span { color: var(--cinza); font-weight: 600; font-size: .9rem; }
+  .o-grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 20px; }
+  .o-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .o-card { background: #fff; border-radius: 20px; padding: 22px; border: 1px solid var(--linhas); }
+  .o-card h3 { margin: 8px 0 6px; font-size: 1.05rem; }
+  .o-card p { margin: 0; }
+  .o-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--verde); color: var(--floresta); font-weight: 800; }
+  .o-two { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  .o-steps { counter-reset: s; list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 14px; }
+  .o-steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 2px 12px; }
+  .o-steps li::before { content: counter(s); grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; background: var(--floresta); color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .o-check { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+  .o-check li { padding-left: 30px; position: relative; font-weight: 600; }
+  .o-check li::before { content: '✓'; position: absolute; left: 0; top: -1px; width: 22px; height: 22px; border-radius: 50%; background: var(--menta-media); color: var(--floresta); display: grid; place-items: center; font-size: .8rem; font-weight: 800; }
+  .o-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .o-form .full { grid-column: 1 / -1; }
+  .hp { position: absolute; left: -9999px; }
+  @media (max-width: 960px) { .o-hero-in, .o-two, .o-grid2 { grid-template-columns: 1fr; } .o-grid4 { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .o-grid4, .o-form { grid-template-columns: 1fr; } }
+</style>

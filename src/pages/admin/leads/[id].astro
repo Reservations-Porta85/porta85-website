@@ -20,6 +20,15 @@ const plan = l.plan as any;
 const wa = l.whatsapp ? l.whatsapp.replace(/[^0-9]/g, '') : '';
 const first = l.name.split(' ')[0];
 const reasons = ['Preço', 'Datas não servem', 'Reservou noutro sítio', 'Sem resposta do cliente', 'Unit já ocupada', 'Outro'];
+// owner requests: details and private photos (temporary links, valid 1 hour)
+const det = (l.details ?? {}) as Record<string, any>;
+const isOwner = l.kind === 'owner' || l.stay_type === 'owner';
+let photoLinks: string[] = [];
+if (det.photos?.length) {
+  const { data: signed } = await db().storage.from('owner-uploads').createSignedUrls(det.photos, 3600);
+  photoLinks = (signed ?? []).map((x: any) => x.signedUrl).filter(Boolean);
+}
+const furnPt: Record<string, string> = { yes: 'Sim', no: 'Não', partly: 'Parcialmente' };
 const fmt = (s: string) => new Date(s).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' });
 ---
 <Admin title={l.name}>
@@ -28,7 +37,7 @@ const fmt = (s: string) => new Date(s).toLocaleString('pt-PT', { dateStyle: 'sho
   {Astro.url.searchParams.get('err') && <p class="notice error">Escolhe o motivo da perda.</p>}
   <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start">
     <div class="panel">
-      <p><strong>{l.kind === 'booking' ? 'Pedido de reserva' : 'Contacto geral'}</strong> · recebido {fmt(l.created_at)}</p>
+      <p><strong>{isOwner ? 'Proprietário' : l.kind === 'booking' ? 'Pedido de reserva' : 'Contacto geral'}</strong> · recebido {fmt(l.created_at)}</p>
       <p>Email: <a href={`mailto:${l.email}?subject=${encodeURIComponent('Porta 85 – your request')}`}>{l.email}</a><br />
         {l.whatsapp && <>WhatsApp: <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi ${first}, this is Porta 85 about your request`)}`} target="_blank">{l.whatsapp}</a><br /></>}
         {l.unit_id && <>Unit: <strong>{l.unit?.code ?? l.unit_id}</strong>{l.unit?.property?.code && <span class="muted"> (casa {l.unit.property.code})</span>} · <a href={`/pt/rooms/${l.unit?.code ?? l.unit_id}`} target="_blank">ver no site ↗</a> · <a href={`/admin/units/${l.unit_id}`}>editar</a><br /></>}
@@ -36,6 +45,16 @@ const fmt = (s: string) => new Date(s).toLocaleString('pt-PT', { dateStyle: 'sho
         {l.profile && <>Perfil: {l.profile}{l.organisation ? ` · ${l.organisation}` : ''}<br /></>}
         {l.heard_from && <>Como nos conheceu: {l.heard_from}<br /></>}
       </p>
+      {l.kind === 'owner' && (
+        <table class="plan" style="margin-bottom:12px">
+          {det.area && <tr><td>Morada / zona</td><td>{det.area}</td></tr>}
+          {det.typology && <tr><td>Tipologia</td><td>{det.typology}</td></tr>}
+          {det.furnished && <tr><td>Mobilada</td><td>{furnPt[det.furnished] ?? det.furnished}</td></tr>}
+          {det.available_from && <tr><td>Disponível a partir de</td><td>{fmtDate(det.available_from)}</td></tr>}
+          {det.listing_url && <tr><td>Anúncio</td><td><a href={det.listing_url} target="_blank" rel="noopener noreferrer">abrir ↗</a></td></tr>}
+        </table>
+      )}
+      {photoLinks.length > 0 && <div class="thumbs" style="margin-bottom:12px">{photoLinks.map((u) => <a href={u} target="_blank" rel="noopener"><img src={u} alt="" /></a>)}</div>}
       {l.message && <p style="white-space:pre-wrap;background:var(--menta);padding:12px;border-radius:10px">{l.message}</p>}
       {plan && (
         <>

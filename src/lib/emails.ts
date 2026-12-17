@@ -97,3 +97,44 @@ export function contactCustomer(c: EmailCtx): Mail {
 <p style="margin:18px 0 0">See you soon,<br>The Porta 85 team</p>` }),
     };
 }
+
+export interface OwnerCtx { base: string; lang: 'en' | 'pt'; name: string; email: string; phone: string; adminLink: string; details: Record<string, string | null>; photos: number }
+
+const OWNER_LABELS: Record<string, string> = { area: 'Morada / zona', typology: 'Tipologia', furnished: 'Mobilada', available_from: 'Disponível a partir de', listing_url: 'Anúncio' };
+const FURN_PT: Record<string, string> = { yes: 'Sim', no: 'Não', partly: 'Parcialmente' };
+
+export function ownerInternal(c: OwnerCtx): Mail {
+  const wa = waLink(c.phone);
+  const d = c.details;
+  return {
+    subject: `[Proprietário] ${d.typology ?? ''} ${d.area ?? ''} · ${c.name}`.replace(/\s+/g, ' '),
+    html: layout({ base: c.base, internal: true, preheader: `${c.name} quer arrendar uma casa`, body: `
+<h1 style="font-size:22px;margin:0 0 8px">Novo contacto de proprietário</h1>
+${facts([
+  ['Nome', c.name], ['Telemóvel', c.phone], ['Email', c.email],
+  ...Object.entries(OWNER_LABELS).map(([k, l]) => [l, k === 'furnished' ? FURN_PT[d[k] ?? ''] ?? d[k] : d[k]] as [string, string | null]),
+  ['Fotografias', c.photos ? `${c.photos} (ver no back office)` : null], ['Idioma', c.lang.toUpperCase()],
+])}
+${d.message ? `<p style="background:#F7FAF8;border-radius:12px;padding:12px 14px;margin:0 0 8px;white-space:pre-line">${esc(d.message)}</p>` : ''}
+<p style="margin:18px 0 0">${button(c.adminLink, 'Abrir no back office')}${wa ? button(wa, 'WhatsApp ao proprietário', 'green') : ''}${d.listing_url ? button(d.listing_url, 'Ver anúncio', 'light') : ''}</p>` }),
+  };
+}
+
+export function ownerCustomer(c: OwnerCtx): Mail {
+  const first = esc(c.name.split(' ')[0]);
+  const pt = c.lang === 'pt';
+  return {
+    subject: pt ? 'Recebemos os dados da sua casa – Porta 85' : "We've received your home's details – Porta 85",
+    html: layout({ base: c.base, lang: c.lang, body: pt ? `
+<h1 style="font-size:22px;margin:0 0 12px">Obrigado, ${first}!</h1>
+<p style="margin:0 0 8px">Recebemos os dados da sua casa. Vamos analisá-los e entramos em contacto consigo em 24 horas úteis para combinar os próximos passos.</p>
+<p style="margin:0 0 8px">Se quiser acrescentar alguma informação ou fotografias, basta responder a este email.</p>
+<p style="margin:18px 0 0">${button('https://wa.me/351912736930', 'Falar no WhatsApp', 'green')}</p>
+<p style="margin:18px 0 0">Com os melhores cumprimentos,<br>Equipa Porta 85</p>` : `
+<h1 style="font-size:22px;margin:0 0 12px">Thank you, ${first}!</h1>
+<p style="margin:0 0 8px">We've received your home's details. We'll review them and get in touch within 24 working hours to arrange the next steps.</p>
+<p style="margin:0 0 8px">If you'd like to add any information or photos, just reply to this email.</p>
+<p style="margin:18px 0 0">${button('https://wa.me/351912736930', 'Chat on WhatsApp', 'green')}</p>
+<p style="margin:18px 0 0">Best regards,<br>The Porta 85 team</p>` }),
+  };
+}
