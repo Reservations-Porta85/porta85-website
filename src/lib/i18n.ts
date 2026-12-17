@@ -100,7 +100,7 @@ const en = {
   h1_t: 'Choose your room', h1_p: "Search by dates and budget. On each room you'll see your contract dates and every payment for your stay, before you ask anything.",
   h2_t: 'Send a request', h2_p: "It's free and you don't need an account. Tell us a bit about you so we can reply faster.",
   h3_t: 'We confirm within 24 working hours', h3_p: 'We check availability, answer your questions, confirm the details by email or WhatsApp and send you the details for the first payment. You then have 24 hours to confirm your booking.',
-  h4_t: 'Sign and pay through our tenant portal', h4_p: 'You sign your contract online and see your payment plan. Deposit and admin fee are due by the day before check-in.',
+  h4_t: 'Sign and pay through our tenant portal', h4_p: 'You sign your contract online and see your payment plan. Deposit and admin fee are due by the day before check-in. During your stay, you also pay your rent and ask for repairs in the portal.',
   h5_t: 'Move in', h5_p: 'Pick up your keys and settle in. Your room is ready, with bed linen and towels.',
   faq_h2: 'Questions people often ask', faq_more: 'Something else? <a href="{c}">Send us a message</a> or write to us on WhatsApp.',
   // contact
@@ -194,7 +194,7 @@ const pt: Dict = {
   h1_t: 'Escolhe o teu quarto', h1_p: 'Pesquisa por datas e orçamento. Em cada quarto vês as datas do contrato e todos os pagamentos da tua estadia, antes de perguntares o que quer que seja.',
   h2_t: 'Envia um pedido', h2_p: 'É gratuito e não precisas de criar conta. Conta-nos um pouco sobre ti para respondermos mais depressa.',
   h3_t: 'Confirmamos em 24 horas úteis', h3_p: 'Verificamos a disponibilidade, respondemos às tuas perguntas, confirmamos os detalhes por email ou WhatsApp e enviamos os dados para o primeiro pagamento. Depois tens 24 horas para confirmar a tua reserva.',
-  h4_t: 'Assinas e pagas no portal de inquilinos', h4_p: 'Assinas o contrato online e vês o teu plano de pagamentos. A caução e a taxa administrativa pagam-se até ao dia anterior ao check-in.',
+  h4_t: 'Assinas e pagas no portal de inquilinos', h4_p: 'Assinas o contrato online e vês o teu plano de pagamentos. A caução e a taxa administrativa pagam-se até ao dia anterior ao check-in. Durante a estadia, é também no portal que pagas a renda e pedes reparações.',
   h5_t: 'Muda-te', h5_p: 'Recebes as chaves e instalas-te. O quarto está pronto, com roupa de cama e toalhas.',
   faq_h2: 'Perguntas frequentes', faq_more: 'Outra dúvida? <a href="{c}">Envia-nos uma mensagem</a> ou escreve-nos no WhatsApp.',
   contact_title: 'Contacto', contact_desc: 'Fala com a equipa da Porta 85 em Lisboa por email, WhatsApp ou formulário. Respondemos em 24 horas úteis.',

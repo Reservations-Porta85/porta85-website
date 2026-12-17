@@ -321,13 +321,14 @@ export const DEFAULT_FAQS = [
   { question: 'What is the admin fee?', answer: 'A one-off fee per booking that covers contract preparation and check-in. If you extend your contract, you will not pay it again.' },
   { question: 'Why are my contract dates different from my move-in dates?', answer: 'Contracts follow fixed periods (usually from the 1st or the 16th of the month). You can move in on any day, and you always see the exact contract dates and amounts before you send a request.' },
   { question: 'Can I visit before booking?', answer: 'Visits are possible on request. Send us a booking request or a message and we will do our best to arrange one.' },
+  { question: 'What can I do in the tenant portal?', answer: 'Once your booking is confirmed, you get access to our tenant portal. There you can sign your contract, see your payment plan, pay your rent and ask for repairs or extras, all in one place.' },
   { question: 'Can I have overnight guests?', answer: 'Yes, as long as visits are occasional, stays are short and the other tenants are comfortable with it. If any of these is not met, we reserve the right to prohibit them or charge an additional fee.' },
   { question: 'Can I bring pets or children?', answer: 'No. Our homes do not accept pets or children.' },
   { question: 'Is there an age limit?', answer: 'The minimum age is 18. Most of our residents are between 18 and 35.' },
   { question: 'Does my room have a lock?', answer: 'Yes, every room has its own key.' },
   { question: 'Is the kitchen equipped?', answer: 'Yes, fully: appliances, dishes and cooking utensils.' },
   { question: 'How can I pay?', answer: 'By credit card or bank transfer.' },
-  { question: 'What if I need to cancel?', answer: `It depends on how long before check-in you cancel:
+  { question: 'What if I need to cancel?', answer: `The refund covers everything you have paid and depends on how long before check-in you cancel:
 
 - More than 60 days before: full refund;
 - Between 60 and 30 days before: 50% refund;
@@ -372,13 +373,14 @@ export const DEFAULT_FAQS_PT = [
   { question: 'O que é a taxa administrativa?', answer: 'Um pagamento único por reserva, que cobre a preparação do contrato e o check-in. Se prolongares o contrato, não voltas a pagá-la.' },
   { question: 'Porque é que as datas do contrato são diferentes das datas de entrada?', answer: 'Os contratos seguem períodos fixos (normalmente a partir do dia 1 ou 16 do mês). Podes entrar em qualquer dia e vês sempre as datas exatas do contrato e os valores antes de enviares um pedido.' },
   { question: 'Posso visitar antes de reservar?', answer: 'As visitas são possíveis mediante pedido. Envia-nos um pedido de reserva ou uma mensagem e faremos o possível por combinar.' },
+  { question: 'O que posso fazer no portal do inquilino?', answer: 'Depois de confirmada a reserva, recebes acesso ao nosso portal de inquilinos. Lá assinas o contrato, vês o teu plano de pagamentos, pagas a renda e pedes reparações ou extras, tudo no mesmo sítio.' },
   { question: 'Posso receber visitas a dormir?', answer: 'Sim, desde que as visitas sejam ocasionais, as estadias curtas e os outros inquilinos estejam confortáveis com isso. Se alguma destas condições não se verificar, reservamo-nos o direito de as proibir ou de cobrar uma taxa adicional.' },
   { question: 'Posso levar animais ou crianças?', answer: 'Não. As nossas casas não aceitam animais nem crianças.' },
   { question: 'Há limite de idade?', answer: 'A idade mínima é de 18 anos. A maioria dos nossos residentes tem entre 18 e 35 anos.' },
   { question: 'O quarto tem fechadura?', answer: 'Sim, cada quarto tem a sua própria chave.' },
   { question: 'A cozinha é equipada?', answer: 'Sim, com tudo: eletrodomésticos, loiça e utensílios de cozinha.' },
   { question: 'Como posso pagar?', answer: 'Por cartão de crédito ou transferência bancária.' },
-  { question: 'E se tiver de cancelar a reserva?', answer: `Depende de quanto tempo falta para o check-in:
+  { question: 'E se tiver de cancelar a reserva?', answer: `O reembolso é sobre todos os valores pagos e depende de quanto tempo falta para o check-in:
 
 - Mais de 60 dias antes: reembolso total;
 - Entre 60 e 30 dias antes: reembolso de 50%;
