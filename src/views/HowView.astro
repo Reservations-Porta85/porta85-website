@@ -5,7 +5,16 @@ import { t, lp, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const faqs = await listFaqs(lang);
-const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) };
+// FAQ answers: blank line = new paragraph, "- " = list item, "### " = small heading
+const escH = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
+const faqHtml = (a: string) => String(a ?? '').split(/\n\s*\n/).map((block) => {
+  const lines = block.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length === 1 && lines[0].startsWith('### ')) return `<h4>${escH(lines[0].slice(4))}</h4>`;
+  if (lines.every((l) => l.startsWith('- '))) return `<ul>${lines.map((l) => `<li>${escH(l.slice(2))}</li>`).join('')}</ul>`;
+  return `<p>${lines.map(escH).join('<br>')}</p>`;
+}).join('');
+const plain = (a: string) => String(a ?? '').replace(/^### /gm, '').replace(/^- /gm, '• ');
+const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f: any) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: plain(f.answer) } })) };
 ---
 <Base lang={lang} title={t(lang, 'how_title')} description={t(lang, 'how_desc')}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(ld)} />
@@ -19,7 +28,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   <section class="section menta" id="faq">
     <div class="wrap narrow">
       <h2>{t(lang, 'faq_h2')}</h2>
-      <div class="faq">{faqs.map((f: any) => <details><summary>{f.question}</summary><p>{f.answer}</p></details>)}</div>
+      <div class="faq">{faqs.map((f: any) => <details><summary>{f.question}</summary><div class="faq-a" set:html={faqHtml(f.answer)} /></details>)}</div>
       <p class="muted" style="margin-top:24px" set:html={t(lang, 'faq_more', { c: lp(lang, '/contact') })} />
     </div>
   </section>
@@ -32,4 +41,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: f
   .faq details { background: #fff; border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
   .faq summary { font-weight: 700; cursor: pointer; }
   .faq p { margin: 10px 0 0; color: var(--cinza); }
+  .faq-a :global(h4) { margin: 14px 0 4px; font-size: 1rem; }
+  .faq-a :global(ul) { margin: 4px 0 10px; padding-left: 20px; }
+  .faq-a :global(p) { margin: 0 0 10px; }
 </style>

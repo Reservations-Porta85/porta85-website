@@ -305,6 +305,31 @@ export const DEFAULT_FAQS = [
   { question: 'Why are my contract dates different from my move-in dates?', answer: 'Contracts follow fixed periods (usually from the 1st or the 16th of the month). You can move in on any day, and you always see the exact contract dates and amounts before you send a request.' },
   { question: 'Can I visit before booking?', answer: 'Visits are possible on request. Send us a booking request or a message and we will do our best to arrange one.' },
   { question: 'Can I leave earlier?', answer: 'Yes, after one third of your contract has passed, with 60 days of notice. The termination takes effect at the end of the calendar month, counted from your notice.' },
+  { question: 'How do I check in?', answer: `Check-in usually takes place between 3:00 pm and 5:30 pm.
+
+If you'd like to arrive earlier, we can allow early check-in on request, subject to the room or studio being available, at no extra cost.
+
+For arrivals outside our working hours (weekdays, 9:30 am to 6:00 pm), we will always do our best to accommodate your request. However, if a member of our team or an external service provider needs to come over to handle check-in outside these hours, a check-in fee of €30 applies.
+
+Please let us know your arrival day and estimated time as early as possible, so we can coordinate and organise your check-in in the best way.
+
+Once we receive the deposit and the admin fee, you will get the instructions and information you need to check in.
+
+### Required conditions for check-in
+
+Check-in can only take place once all of the following conditions are met:
+
+- All personal details and required documents have been submitted in the portal;
+- The rental contract has been signed;
+- All payments due up to the check-in date have been received.
+
+### Payments and proof of payment
+
+Bank transfers may take a few working days to show in our system.
+
+If you make a payment close to your check-in date, we recommend using an instant bank transfer whenever possible, to avoid delays in confirming the payment.
+
+If you choose a regular bank transfer and the payment is not yet showing in the tenant portal by the time you arrive, please send the proof of payment to reservations@porta85.com, so we can confirm it and avoid any delay to your check-in.` },
   { question: 'How do I check out?', answer: 'Leave the room clean and tidy (no need to wash the bed linen and towels), leave the keys on the desk inside the room, and take a short video showing the overall condition of the room before you leave.' },
   { question: 'Is it safe to book directly with Porta 85?', answer: 'Yes. Porta 85 is a Lisbon company (GLC85 Consulting, Unipessoal Lda). You only pay after we confirm your booking, through our tenant portal, and you sign a proper rental contract.' },
   { question: 'Do I need to create an account?', answer: 'No. Just send a request. Once your booking is confirmed, you get access to our tenant portal for your contract and payments.' },
@@ -318,6 +343,31 @@ export const DEFAULT_FAQS_PT = [
   { question: 'Porque é que as datas do contrato são diferentes das datas de entrada?', answer: 'Os contratos seguem períodos fixos (normalmente a partir do dia 1 ou 16 do mês). Podes entrar em qualquer dia e vês sempre as datas exatas do contrato e os valores antes de enviares um pedido.' },
   { question: 'Posso visitar antes de reservar?', answer: 'As visitas são possíveis mediante pedido. Envia-nos um pedido de reserva ou uma mensagem e faremos o possível por combinar.' },
   { question: 'Posso sair mais cedo?', answer: 'Sim, depois de passado um terço do contrato, com 60 dias de pré-aviso. A denúncia do contrato produz efeitos no final do mês de calendário a contar da comunicação.' },
+  { question: 'Como faço o check-in?', answer: `O horário habitual de check-in é entre as 15h00 e as 17h30.
+
+Caso pretendas chegar mais cedo, podemos, mediante pedido e sujeito à disponibilidade do quarto ou estúdio, permitir o check-in antecipado, sem qualquer custo adicional.
+
+Para chegadas fora do nosso horário de funcionamento (dias úteis, das 9h30 às 18h00), faremos sempre o possível para acomodar o teu pedido. No entanto, caso seja necessária a deslocação de um membro da nossa equipa ou de um prestador de serviços externo para assegurar o check-in fora deste horário, será aplicada uma taxa de check-in de €30.
+
+Pedimos que nos informes, com a maior antecedência possível, do dia e horário estimado da tua chegada, para podermos coordenar e organizar o check-in da melhor forma.
+
+Após a receção da caução e da taxa administrativa, receberás as instruções e informações necessárias para efetuar o check-in.
+
+### Condições obrigatórias para realizar o check-in
+
+O check-in só poderá ser realizado quando estiverem reunidas todas as seguintes condições:
+
+- Todos os dados pessoais e documentos obrigatórios tiverem sido submetidos no portal;
+- O contrato de arrendamento estiver devidamente assinado;
+- Todos os pagamentos devidos até à data do check-in tiverem sido recebidos.
+
+### Pagamentos e comprovativos
+
+As transferências bancárias podem demorar alguns dias úteis a ficar refletidas no nosso sistema.
+
+Caso efetues um pagamento próximo da data de check-in, recomendamos, sempre que possível, a utilização de uma transferência bancária imediata, para evitar atrasos na confirmação do pagamento.
+
+Se optares por uma transferência bancária normal e o pagamento ainda não estiver refletido no portal do inquilino à data da tua chegada, pedimos que envies o respetivo comprovativo para reservations@porta85.com, de forma a podermos confirmar o pagamento e evitar eventuais atrasos no check-in.` },
   { question: 'Como faço o check-out?', answer: 'Deixa o quarto limpo e arrumado (não é preciso lavar a roupa de cama nem as toalhas), deixa as chaves em cima da secretária dentro do quarto e grava um vídeo curto a mostrar o estado geral do quarto antes de saíres.' },
   { question: 'É seguro reservar diretamente com a Porta 85?', answer: 'Sim. A Porta 85 é uma empresa de Lisboa (GLC85 Consulting, Unipessoal Lda). Só pagas depois de confirmarmos a reserva, através do nosso portal de inquilinos, e assinas um contrato de arrendamento.' },
   { question: 'Preciso de criar conta?', answer: 'Não. Basta enviares um pedido. Depois de confirmada a reserva, recebes acesso ao nosso portal de inquilinos para o contrato e os pagamentos.' },
