@@ -219,18 +219,28 @@ export function t(lang: Lang, key: Key, vars: Record<string, string | number> = 
 /** Light translation of Vivin's English titles to Portuguese ("Double bedroom in Saldanha" → "Quarto duplo em Saldanha"). */
 export function ptTitle(title: string): string {
   const rules: [RegExp, string][] = [
-    [/\bdouble bedroom\b/gi, 'Quarto duplo'], [/\bsingle bedroom\b/gi, 'Quarto individual'], [/\btwin bedroom\b/gi, 'Quarto twin'],
-    [/\bprivate room\b/gi, 'Quarto privado'], [/\bbedroom\b/gi, 'quarto'], [/\bmodern studio\b/gi, 'Estúdio moderno'], [/\bstudio\b/gi, 'Estúdio'],
+    // clean-ups first: marketing tails that make no sense on the website
+    [/,?\s*(professionals?|students?)\s+(only|welcome)(,\s*(professionals?|students?)\s+(only|welcome))*\s*$/i, ''], [/\s+for rent\b/gi, ''],
+    // longer phrases before single words (otherwise "bedroom" is translated inside "3-bedroom apartment")
+    [/\bin a shared (\d+)-bedroom apartment\b/gi, 'num apartamento partilhado com $1 quartos'], [/\bin a (\d+)-bedroom apartment\b/gi, 'num apartamento com $1 quartos'],
+    [/\b(\d+)-bedroom apartment\b/gi, 'apartamento com $1 quartos'], [/\bshared apartment\b/gi, 'apartamento partilhado'],
+    [/\bsingle interior bedroom\b/gi, 'Quarto individual interior'], [/\bdouble interior bedroom\b/gi, 'Quarto duplo interior'], [/\bdouble bedroom\b/gi, 'Quarto duplo'], [/\bsingle bedroom\b/gi, 'Quarto individual'], [/\btwin bedroom\b/gi, 'Quarto twin'],
+    [/\binterior bedroom\b/gi, 'quarto interior'], [/\bprivate room\b/gi, 'Quarto privado'], [/\bbedroom\b/gi, 'quarto'], [/\broom\b/gi, 'quarto'],
+    [/\bmodern studio\b/gi, 'Estúdio moderno'], [/\bstudio\b/gi, 'Estúdio'],
     [/\bwith private bathroom and balcony\b/gi, 'com casa de banho privada e varanda'], [/\bwith private bathroom\b/gi, 'com casa de banho privada'],
-    [/\bwith balcony\b/gi, 'com varanda'], [/\bwith terrace\b/gi, 'com terraço'], [/\bensuite\b/gi, 'com casa de banho privada'],
-    [/\b(\d+)-bedroom apartment\b/gi, 'apartamento T$1'], [/\bshared apartment\b/gi, 'apartamento partilhado'], [/\bapartment\b/gi, 'apartamento'],
-    [/\bluminous\b/gi, 'luminoso'], [/\bbright\b/gi, 'luminoso'], [/\bspacious\b/gi, 'espaçoso'], [/\bcosy\b|\bcozy\b/gi, 'acolhedor'], [/\blarge\b/gi, 'grande'],
-    [/\bclose to\b/gi, 'perto de'], [/\bnear\b/gi, 'perto de'], [/\bin a\b/gi, 'num'], [/\bin\b/g, 'em'], [/\band\b/g, 'e'], [/\bLisbon\b/g, 'Lisboa'],
+    [/\bwith private balcony\b/gi, 'com varanda privada'], [/\bwith balcony\b/gi, 'com varanda'], [/\bwith terrace\b/gi, 'com terraço'], [/\bensuite\b/gi, 'com casa de banho privada'],
+    [/\bapartment\b/gi, 'apartamento'],
+    [/\bluminous\b/gi, 'luminoso'], [/\bbright\b/gi, 'luminoso'], [/\bspac?eous\b/gi, 'espaçoso'], [/\bcosy\b|\bcozy\b/gi, 'acolhedor'], [/\blarge\b/gi, 'grande'],
+    [/\bco[mn]fortable\b/gi, 'confortável'], [/\bsunny\b/gi, 'soalheiro'], [/\bgreate?\b/gi, 'ótimo'], [/\blovely\b/gi, 'acolhedor'], [/\bmodern\b/gi, 'moderno'],
+    [/\bclose to\b/gi, 'perto de'], [/\bnext to\b/gi, 'perto do'], [/\bnear\b/gi, 'perto de'], [/\bon Avenida\b/g, 'na Avenida'], [/\bon Rua\b/g, 'na Rua'],
+    [/\bin a\b/gi, 'num'], [/\bin\b/g, 'em'], [/\band\b/g, 'e'], [/\bLisbon\b/g, 'Lisboa'],
   ];
   let s = title;
   for (const [re, rep] of rules) s = s.replace(re, rep);
-  s = s.replace(/^(luminoso|espaçoso|acolhedor|grande) (quarto duplo|quarto individual|quarto privado|Quarto duplo|Quarto individual|Quarto privado)/i, (_, adj, n) => `${n[0].toUpperCase()}${n.slice(1)} ${adj.toLowerCase()}`);
-  return s.charAt(0).toUpperCase() + s.slice(1);
+  // Portuguese puts the adjective after the noun: "Luminoso quarto duplo" → "Quarto duplo luminoso"
+  s = s.replace(/^(luminoso|espaçoso|acolhedor|grande|confortável|soalheiro|ótimo|moderno)( (?:e )?(luminoso|espaçoso|acolhedor|soalheiro|confortável))? (quarto duplo interior|quarto individual interior|quarto duplo|quarto individual|quarto privado|quarto interior|quarto|estúdio)/i,
+    (_, adj, _x, adj2, n) => `${n[0].toUpperCase()}${n.slice(1).toLowerCase()} ${adj.toLowerCase()}${adj2 ? ' e ' + adj2.toLowerCase() : ''}`);
+  return (s.charAt(0).toUpperCase() + s.slice(1)).replace(/\s{2,}/g, ' ').trim();
 }
 
 export const BED_CODES = ['single', 'double', 'queen', 'king', 'twin', 'bunk', 'sofa'] as const;
