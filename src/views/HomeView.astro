@@ -12,7 +12,9 @@ const { lang } = Astro.props;
 const units = await listUnits();
 const cfg = await stayConfig();
 const { exact } = search(units, {});
-const featured = exact.slice(0, 6);
+// home page rooms: the ones chosen in the back office first (if available), then the next available ones
+const chosen = exact.filter((r) => r.unit.featured);
+const featured = [...chosen, ...exact.filter((r) => !r.unit.featured)].slice(0, 6);
 const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ? n.getUTCFullYear() + 1 : n.getUTCFullYear(); return { in: `${y}-09-01`, out: `${y + 1}-08-31` }; })();
 ---
 <Base lang={lang} title={t(lang, 'home_title')} description={t(lang, 'home_desc')}>
@@ -27,9 +29,19 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
           <FieldSelect name="kind" label={t(lang, 'type')} value={''} options={[{ value: '', label: t(lang, 'type_all') }, { value: 'room', label: t(lang, 'rooms') }, { value: 'studio', label: t(lang, 'studios') }]} />
           <button class="btn btn-primary btn-search" type="submit">{t(lang, 'nav_find')}</button>
         </form>
-        <p class="small muted">{t(lang, 'home_count', { n: units.length })}</p>
       </div>
       <div class="hero-art" aria-hidden="true"><img src="/brand/logo-light-bg.svg" alt="" /></div>
+    </div>
+  </section>
+
+  <section class="stats-band" aria-label="Porta 85">
+    <div class="wrap">
+      <ul class="stats">
+        <li><strong>70+</strong><span>{t(lang, 'stats_homes')}</span></li>
+        <li><strong>350+</strong><span>{t(lang, 'stats_rooms')}</span></li>
+        <li><strong>9</strong><span>{t(lang, 'stats_years')}</span></li>
+        <li><strong>{t(lang, 'stats_fees')}</strong><span>{t(lang, 'stats_fees_p')}</span></li>
+      </ul>
     </div>
   </section>
 
@@ -38,7 +50,14 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
       <p class="eyebrow">{t(lang, 'offers_eyebrow')}</p>
       <h2>{t(lang, 'offers_h')}</h2>
       <p class="muted" style="max-width:640px">{t(lang, 'offers_p')}</p>
-      <OfferCards lang={lang} offers={cfg.offers} today={todayISO()} />
+      <OfferCards lang={lang} offers={cfg.offers} today={todayISO()}>
+        <a class="offer-card pro-card" href={lp(lang, '/rooms')}>
+          <h3>{t(lang, 'pro_h')}</h3>
+          <p class="offer-dates">{t(lang, 'pro_dates')}</p>
+          <p>{t(lang, 'pro_p')}</p>
+          <span class="offer-cta">{t(lang, 'pro_cta')} →</span>
+        </a>
+      </OfferCards>
     </div>
   </section>
 
@@ -97,6 +116,16 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
   </section>
 </Base>
 <style>
+  .stats-band { background: #fff; border-bottom: 1px solid var(--linhas); padding: 22px 0; }
+  .stats { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stats li { display: grid; gap: 2px; padding: 4px 16px; border-left: 3px solid var(--verde); }
+  .stats strong { font-size: 1.6rem; line-height: 1.1; color: var(--floresta); }
+  .stats li:last-child strong { font-size: 1.1rem; line-height: 1.6; }
+  .stats span { color: var(--cinza); font-size: .9rem; font-weight: 600; }
+  :global(.pro-card) { background: var(--floresta) !important; color: #fff !important; border-color: var(--floresta) !important; }
+  :global(.pro-card .offer-dates) { color: var(--verde) !important; }
+  :global(.pro-card p) { color: #E3EEE8; }
+  @media (max-width: 760px) { .stats { grid-template-columns: 1fr 1fr; gap: 14px 8px; } }
   .hero { padding: 56px 0 40px; background: linear-gradient(180deg, #fff 0%, var(--fundo) 100%); }
   .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
   .hl { color: var(--verde-escuro); }

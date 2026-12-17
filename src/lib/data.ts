@@ -27,6 +27,8 @@ export interface Unit {
   cycle: Cycle;
   /** Offers this unit accepts (slugs); null = all active offers. */
   offers: string[] | null;
+  /** Chosen in the back office to appear on the home page. */
+  featured?: boolean;
   photos: string[];
   rent_type: 'fixed' | 'variable';
   base_rent: number;
@@ -307,7 +309,7 @@ function mapUnitRow(r: any): Unit {
     id: r.id, code: r.code ?? null, admin_fee: r.admin_fee == null ? null : Number(r.admin_fee), property_id: r.property_id, kind: r.kind ?? r.vivin_kind ?? 'room', slug: r.slug ?? slugify(`${r.title_en ?? r.vivin_title ?? 'room'}-${r.code ?? r.id}`),
     title: r.title_en ?? r.vivin_title ?? r.code ?? r.id, title_pt: r.title_pt ?? null, description: r.description_en ?? '', description_pt: r.description_pt ?? null, capacity: r.capacity ?? 1,
     size_m2: r.size_m2, private_bathroom: r.private_bathroom, balcony: r.balcony, bed_type: r.bed_type, couples_allowed: r.couples_allowed ?? null,
-    light_view: r.light_view, cycle: r.cycle, offers: acceptedOffers(r.stay_types),
+    light_view: r.light_view, cycle: r.cycle, offers: acceptedOffers(r.stay_types), featured: Boolean(r.featured),
     photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
     rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,
     min_stay_months: Math.max(1, r.min_stay_months ?? 1), available_from: r.available_from, blocks: r.blocks ?? [], property,

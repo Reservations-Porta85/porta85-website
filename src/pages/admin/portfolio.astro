@@ -10,6 +10,8 @@ if (Astro.request.method === 'POST') {
     if (ids.length) await db().from('units').update({ published: true }).in('id', ids);
   } else if (bulk === 'none') {
     await db().from('units').update({ published: false }).neq('id', '');
+  } else if (bulk === 'feature') {
+    await db().from('units').update({ featured: f.get('featured') === '1' }).eq('id', String(f.get('id')));
   } else if (bulk === 'property') {
     await db().from('units').update({ published: f.get('published') === '1' }).eq('property_id', String(f.get('property_id')));
   } else {
@@ -18,15 +20,18 @@ if (Astro.request.method === 'POST') {
   return Astro.redirect('/admin/portfolio' + Astro.url.search, 303);
 }
 const qtext = (Astro.url.searchParams.get('q') ?? '').trim().toLowerCase();
+const onlyFeatured = Astro.url.searchParams.get('featured') === '1';
 const { data: units } = await db().from('units')
-  .select('id,code,kind,vivin_kind,title_en,vivin_title,published,base_rent,rent_type,available_from,photos,vivin_photos,stay_types,property_id')
+  .select('id,code,kind,vivin_kind,title_en,vivin_title,published,featured,base_rent,rent_type,available_from,photos,vivin_photos,stay_types,property_id')
   .order('code');
 const { data: props } = await db().from('properties').select('id,code,name,building:buildings(name)').order('code');
 const { data: lastOk } = await db().from('sync_log').select('finished_at').eq('ok', true).order('id', { ascending: false }).limit(1).maybeSingle();
 const groups = (props ?? []).map((p: any) => ({ p, units: (units ?? []).filter((u: any) => u.property_id === p.id) }))
+  .map((g) => (onlyFeatured ? { ...g, units: g.units.filter((u: any) => u.featured) } : g))
   .filter((g) => g.units.length)
   .filter((g) => !qtext || [g.p.code, g.p.name, g.p.building?.name, ...g.units.flatMap((u: any) => [u.code, u.title_en, u.vivin_title])].some((x) => String(x ?? '').toLowerCase().includes(qtext)));
 const total = units?.length ?? 0;
+const nFeatured = units?.filter((u: any) => u.featured && u.published).length ?? 0;
 const pub = units?.filter((u: any) => u.published).length ?? 0;
 const kindPt: Record<string, string> = { room: 'Quarto', studio: 'Estúdio', apartment: 'Apartamento' };
 const cfg = await stayConfig();
@@ -34,6 +39,10 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
 ---
 <Admin title="Portefólio">
   <p class="muted">{pub} de {total} units publicadas · {groups.length} casas · última sincronização com o Vivin: <strong>{lastOk?.finished_at ? new Date(lastOk.finished_at).toLocaleString('pt-PT') : '—'}</strong>. Preços e disponibilidade vêm do Vivin.</p>
+  <p class="alert alert-ok" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <span>★ <strong>Página inicial:</strong> {nFeatured} {nFeatured === 1 ? 'unit escolhida' : 'units escolhidas'} para "Quartos em destaque" (mostra até 6; as escolhidas aparecem primeiro, se estiverem disponíveis, e o resto é preenchido com os quartos livres mais cedo).</span>
+    <a href={onlyFeatured ? '/admin/portfolio' : '/admin/portfolio?featured=1'}>{onlyFeatured ? 'Ver todas' : 'Ver só as escolhidas'}</a>
+  </p>
   <div class="toolbar">
     <form method="get" style="display:flex;gap:8px"><input name="q" value={qtext} placeholder="Procurar casa, código ou título…" style="min-width:280px" /><button class="btn btn-outline" style="padding:.4em .9em">Procurar</button></form>
     <span style="flex:1"></span>
@@ -43,7 +52,7 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
   {groups.map(({ p, units: us }) => {
     const np = us.filter((u: any) => u.published).length;
     return (
-      <details class="admin-group" open={Boolean(qtext)}>
+      <details class="admin-group" open={Boolean(qtext) || onlyFeatured}>
         <summary>
           <strong>{p.code ?? p.name}</strong>
           <span class="muted small">{p.building?.name ?? (p.code ? p.name : '')}</span>
@@ -53,9 +62,14 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
           <form method="post" style="display:inline"><input type="hidden" name="bulk" value="property" /><input type="hidden" name="property_id" value={p.id} /><input type="hidden" name="published" value={np === us.length ? '0' : '1'} /><button class="btn btn-outline" style="padding:.25em .8em;font-size:.85rem">{np === us.length ? 'Esconder casa' : 'Publicar casa'}</button></form>
         </summary>
         <table class="tbl">
-          <thead><tr><th>Unit</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Ofertas</th><th>Fotos</th><th>Site</th><th></th></tr></thead>
+          <thead><tr><th title="Destaque na página inicial">★</th><th>Unit</th><th>Tipo</th><th>Renda</th><th>Livre a partir</th><th>Ofertas</th><th>Fotos</th><th>Site</th><th></th></tr></thead>
           <tbody>{us.map((u: any) => (
             <tr>
+              <td>
+                <form method="post"><input type="hidden" name="bulk" value="feature" /><input type="hidden" name="id" value={u.id} /><input type="hidden" name="featured" value={u.featured ? '0' : '1'} />
+                  <button class={`star ${u.featured ? 'on' : ''}`} title={u.featured ? 'Tirar da página inicial' : 'Pôr em destaque na página inicial'} aria-label={u.featured ? 'Tirar do destaque' : 'Pôr em destaque'}>{u.featured ? '★' : '☆'}</button>
+                </form>
+              </td>
               <td><a href={`/admin/units/${u.id}`}><strong>{u.code ?? u.id}</strong></a><div class="small muted">{u.title_en ?? u.vivin_title ?? 'sem título'}</div></td>
               <td>{kindPt[u.kind ?? u.vivin_kind] ?? '—'}</td>
               <td>€{u.base_rent ?? '—'}{u.rent_type === 'variable' && <span class="small muted"> (varia)</span>}</td>
@@ -77,3 +91,8 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
     );
   })}
 </Admin>
+<style>
+  .star { background: none; border: 0; font-size: 1.35rem; line-height: 1; cursor: pointer; color: #B9C6BF; padding: 2px 4px; }
+  .star:hover { color: var(--floresta); }
+  .star.on { color: #E3A008; }
+</style>

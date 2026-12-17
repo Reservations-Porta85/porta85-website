@@ -23,9 +23,10 @@ const rooms = lp(lang, '/rooms');
         <span class="offer-cta">{t(lang, 'offer_see')} →</span>
       </a>
     ))}
+    <slot />
   </div>
 ))}
-<style>
+<style is:global>
   .offer-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
   .offer-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid var(--linhas); border-radius: 20px; padding: 24px; box-shadow: 0 16px 48px rgba(18,58,43,.06); text-decoration: none; color: var(--floresta); transition: border-color .15s, transform .15s; }
   .offer-card:hover { border-color: var(--verde); transform: translateY(-2px); }
