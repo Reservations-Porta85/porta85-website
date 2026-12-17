@@ -1,6 +1,7 @@
 // Porta 85 — transactional email (Resend). Without RESEND_API_KEY + MAIL_FROM, emails are only logged (dry run).
 import { ENV } from './env';
 import { eur, fmtDate } from './search';
+import { monthLabel } from './i18n';
 import type { PaymentPlan } from './pricing';
 
 export type MailResult = { ok: boolean; dryRun?: boolean; error?: string };
@@ -65,6 +66,7 @@ export function layout(o: { base: string; lang?: 'en' | 'pt'; preheader?: string
 export function planHtml(plan: PaymentPlan, lang: 'en' | 'pt' = 'en') {
   const pt = lang === 'pt';
   const loc = pt ? 'pt-PT' : 'en-GB';
+  const money = (n: number) => eur(n, lang);
   const L = pt
     ? { c: 'Contrato', tr: 'Total de renda', avg: 'Média por mês', d: 'Caução (devolvida no fim)', a: 'Taxa administrativa (única)', due: 'A caução e a taxa administrativa pagam-se até ao dia anterior ao check-in. As rendas pagam-se mês a mês.' }
     : { c: 'Contract', tr: 'Total rent', avg: 'Average per month', d: 'Deposit (refunded at the end)', a: 'Admin fee (one-off)', due: 'Deposit and admin fee are due by the day before check-in. Rent is paid month by month.' };
@@ -72,15 +74,15 @@ export function planHtml(plan: PaymentPlan, lang: 'en' | 'pt' = 'en') {
   const tdr = `align="right" ${td}`;
   const label = (l: PaymentPlan['lines'][number]) =>
     l.fraction === 1
-      ? new Date(l.from + 'T00:00:00Z').toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' })
+      ? monthLabel(lang, l.from)
       : `${fmtDate(l.from, { day: 'numeric' }, loc)}–${fmtDate(l.to, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}`;
-  const rows = plan.lines.map((l) => `<tr><td ${td}>${esc(label(l))}${l.discountPercent ? ` <span style="color:#2FB97C;font-weight:700">−${l.discountPercent}%</span>` : ''}</td><td ${tdr}>${eur(l.amount)}</td></tr>`).join('');
+  const rows = plan.lines.map((l) => `<tr><td ${td}>${esc(label(l))}${l.discountPercent ? ` <span style="color:#2FB97C;font-weight:700">−${l.discountPercent}%</span>` : ''}</td><td ${tdr}>${money(l.amount)}</td></tr>`).join('');
   return `<p style="margin:16px 0 6px"><strong>${L.c}:</strong> ${fmtDate(plan.contractStart, undefined, loc)} – ${fmtDate(plan.contractEnd, undefined, loc)}</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">${rows}
-<tr><td ${td}><strong>${L.tr}</strong></td><td ${tdr}><strong>${eur(plan.rentTotal)}</strong></td></tr>
-<tr><td ${td}>${L.avg}</td><td ${tdr}>${eur(plan.averageMonthly)}</td></tr>
-<tr><td ${td}>${L.d}</td><td ${tdr}>${eur(plan.deposit)}</td></tr>
-<tr><td ${td}>${L.a}</td><td ${tdr}>${eur(plan.adminFee)}</td></tr></table>
+<tr><td ${td}><strong>${L.tr}</strong></td><td ${tdr}><strong>${money(plan.rentTotal)}</strong></td></tr>
+<tr><td ${td}>${L.avg}</td><td ${tdr}>${money(plan.averageMonthly)}</td></tr>
+<tr><td ${td}>${L.d}</td><td ${tdr}>${money(plan.deposit)}</td></tr>
+<tr><td ${td}>${L.a}</td><td ${tdr}>${money(plan.adminFee)}</td></tr></table>
 <p style="font-size:13px;color:${C.cinza};margin:10px 0 0">${L.due}</p>`;
 }
 

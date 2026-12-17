@@ -35,3 +35,13 @@ describe('available soon', () => {
     expect(nearMoveIn(u, '2027-01-20', '2027-03-31')).toBe(null);
   });
 });
+
+describe('list price matches the room page', () => {
+  it('applies discount rules when given', () => {
+    const u: any = { id: 'u', slug: 'u', title: 'Room', kind: 'room', cycle: 'monthly', blocks: [], available_from: null, min_stay_months: 1, rent_type: 'fixed', base_rent: 500, rent_by_month: null, extra_per_tenant: null, deposit: null, offers: null };
+    const q: any = { checkIn: '2027-02-01', checkOut: '2027-06-30' };
+    expect(search([u], q).exact[0].price).toBe(500);
+    q.pricing = { discounts: [{ stayType: 'flex', months: [1,2,3,4,5,6,7,8,9,10,11,12], percent: 5 }], tiers: undefined, offers: undefined };
+    expect(search([u], q).exact[0].price).toBe(475);
+  });
+});

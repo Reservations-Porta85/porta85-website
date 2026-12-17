@@ -18,6 +18,7 @@ const first = when(g.firstMoveIn);
 const studios = g.units.every((u) => u.kind === 'studio');
 const rooms = [...g.results].sort((a, b) => (roomNumber(a.unit.code) ?? 999) - (roomNumber(b.unit.code) ?? 999));
 const roomHref = (r: (typeof rooms)[number]) => lp(lang, `/rooms/${r.unit.slug}`) + (r.near && r.moveIn ? query.replace(/in=[^&]*/, `in=${r.moveIn}`) : query);
+const money = (n: number) => eur(n, lang);
 ---
 <article class="hcard">
   <a class="hcard-img" href={href} style={photo ? `background-image:url('${photo}')` : ''} aria-label={name}>
@@ -29,7 +30,7 @@ const roomHref = (r: (typeof rooms)[number]) => lp(lang, `/rooms/${r.unit.slug}`
     <div class="card-meta">{p.neighbourhood ?? 'Lisboa'}</div>
     <p class="hcard-sum">
       <span>{first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now')}</span>
-      <span>{t(lang, 'house_price_from', { p: eur(g.minPrice) })}</span>
+      <span>{t(lang, 'house_price_from', { p: money(g.minPrice) })}</span>
     </p>
     <details class="hcard-rooms">
       <summary><span>{t(lang, studios ? 'house_see_studios' : 'house_see_rooms', { n: rooms.length })}</span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
@@ -41,7 +42,7 @@ const roomHref = (r: (typeof rooms)[number]) => lp(lang, `/rooms/${r.unit.slug}`
           return (
             <li>
               <a href={roomHref(r)}><strong>{n != null ? label : ''}</strong>{n != null ? ' · ' : ''}{title(r.unit)}</a>
-              <span class="hcard-meta">{d ? t(lang, 'avail_from_long', { d }) : t(lang, 'avail_now')} · {t(lang, r.priceIsFrom ? 'price_from_short' : 'price_avg_short', { p: eur(r.price) })}</span>
+              <span class="hcard-meta">{d ? t(lang, 'avail_from_long', { d }) : t(lang, 'avail_now')} · {t(lang, r.priceIsFrom ? 'price_from_short' : 'price_avg_short', { p: money(r.price) })}</span>
             </li>
           );
         })}

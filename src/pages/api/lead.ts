@@ -10,7 +10,8 @@ import { t, ptTitle, type Lang } from '../../lib/i18n';
 export const POST: APIRoute = async ({ request, redirect, url }) => {
   const f = await request.formData();
   const get = (k: string) => String(f.get(k) ?? '').trim();
-  const back = get('return').startsWith('/') ? get('return') : '/';
+  // only paths of this site ("//other.site" would send people elsewhere)
+  const back = /^\/(?![\/\\])/.test(get('return')) ? get('return') : '/';
   const lang: Lang = get('lang') === 'pt' ? 'pt' : 'en';
   const fail = (msg: string) => {
     const q = new URLSearchParams({ error: msg });

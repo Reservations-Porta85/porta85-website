@@ -1,6 +1,6 @@
 import type { Unit } from './data';
 import { nextMoveIn, pricingOf, todayISO } from './data';
-import { buildPaymentPlan, contractDates, isFree, monthRent } from './pricing';
+import { buildPaymentPlan, contractDates, isFree, monthRent, type DiscountRule, type StayTier, type StayOffer } from './pricing';
 
 export interface SearchQuery {
   checkIn?: string;
@@ -9,6 +9,8 @@ export interface SearchQuery {
   minBudget?: number;
   kind?: string; // room | studio
   bathroom?: boolean;
+  /** Discount rules and stay tiers/offers, so list prices match the room page. */
+  pricing?: { discounts: DiscountRule[]; tiers: StayTier[]; offers: StayOffer[] };
 }
 
 export interface Result {
@@ -82,7 +84,7 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
     if (q.checkIn && q.checkOut && q.checkOut > q.checkIn) {
       const c = contractDates(q.checkIn, q.checkOut, u.cycle);
       if (isFree(u.blocks ?? [], c.start, c.end) && (!u.available_from || u.available_from <= q.checkIn)) {
-        const plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn: q.checkIn, checkOut: q.checkOut, today });
+        const plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn: q.checkIn, checkOut: q.checkOut, today, discounts: q.pricing?.discounts, tiers: q.pricing?.tiers, offers: q.pricing?.offers, allowedOffers: u.offers ?? undefined });
         if (outOfBudget(q, plan.averageMonthly)) continue;
         exact.push({ unit: u, moveIn: q.checkIn, near: false, price: plan.averageMonthly, priceIsFrom: false });
       } else {
@@ -108,5 +110,10 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
 
 export const fmtDate = (iso: string | null, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }, loc = 'en-GB') =>
   iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString(loc, { ...opts, timeZone: 'UTC' }) : '';
-export const eur = (n: number) => '€' + (Math.round(n * 100) / 100).toLocaleString('en-GB', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+/** Money: "€1,234.50" in English, "1234,50 €" / "510 €" in Portuguese. */
+export const eur = (n: number, lang: 'en' | 'pt' = 'en') => {
+  const r = Math.round(n * 100) / 100;
+  const opts = { minimumFractionDigits: r % 1 ? 2 : 0, maximumFractionDigits: 2 };
+  return lang === 'pt' ? `${r.toLocaleString('pt-PT', opts)} €` : '€' + r.toLocaleString('en-GB', opts);
+};
 export const isNow = (iso: string | null) => !!iso && iso <= todayISO();

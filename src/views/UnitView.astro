@@ -8,7 +8,7 @@ import Lightbox from '../components/Lightbox.astro';
 import { houseName } from '../lib/houses';
 import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
-import { bedLabel, windowLabel } from '../lib/i18n';
+import { bedLabel, windowLabel, monthLabel } from '../lib/i18n';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
 interface Props { lang: Lang; u: Unit }
 const { lang, u } = Astro.props;
@@ -51,7 +51,7 @@ if (checkIn && checkOut) {
 const p = pricingOf(u);
 const months12 = Array.from({ length: 12 }, (_, i) => {
   const n = new Date(); const m0 = (n.getUTCMonth() + i) % 12; const y = n.getUTCFullYear() + Math.floor((n.getUTCMonth() + i) / 12);
-  return { label: new Date(Date.UTC(y, m0, 1)).toLocaleDateString(loc, { month: 'short', year: '2-digit', timeZone: 'UTC' }), price: monthRent(p, y, m0 + 1, today) };
+  return { label: monthLabel(lang, `${y}-${String(m0 + 1).padStart(2, '0')}-01`, true), price: monthRent(p, y, m0 + 1, today) };
 });
 const showMonthly = new Set(months12.map((m) => m.price)).size > 1;
 
@@ -81,8 +81,9 @@ const features = [
   [t(lang, 'f_elevator'), yn(u.property?.has_elevator)],
 ].filter(([, v]) => v) as [string, string][];
 const here = lp(lang, `/rooms/${u.slug}`);
+const money = (n: number) => eur(n, lang);
 ---
-<Base lang={lang} title={title} description={`${kindLabel} · ${u.property?.neighbourhood ?? 'Lisboa'} · ${t(lang, 'from')} ${eur(fromPrice(u, today))}${t(lang, 'per_month')}`} image={photos[0]} bookbar>
+<Base lang={lang} title={title} description={`${kindLabel} · ${u.property?.neighbourhood ?? 'Lisboa'} · ${t(lang, 'from')} ${money(fromPrice(u, today))}${t(lang, 'per_month')}`} image={photos[0]} bookbar>
   <div class="wrap unit">
     <nav class="crumbs small"><a href={lp(lang, '/rooms')}>{t(lang, 'crumbs_find')}</a> / <a href={lp(lang, `/homes/${u.property?.building_slug}`)}>{houseName(lang, u.property, sameHome.length ? [u, ...sameHome] : [u])}</a></nav>
     <div class="gallery">
@@ -108,14 +109,14 @@ const here = lp(lang, `/rooms/${u.slug}`);
 
         <h2 class="h3">{t(lang, 'prices12_h')}</h2>
         {showMonthly
-          ? <div class="months">{months12.map((m) => <div><span>{m.label}</span><strong>{eur(m.price)}</strong></div>)}</div>
-          : <p>{t(lang, 'same_price', { p: eur(p.baseRent) })}</p>}
+          ? <div class="months">{months12.map((m) => <div><span>{m.label}</span><strong>{money(m.price)}</strong></div>)}</div>
+          : <p>{t(lang, 'same_price', { p: money(p.baseRent) })}</p>}
         <p class="small muted">{t(lang, 'pay_each')} {cycleText}</p>
 
         <h2 class="h3">{t(lang, 'other_h')}</h2>
         <ul class="incl">
           <li set:html={t(lang, 'other_dep')} />
-          <li set:html={t(lang, 'other_fee', { fee: eur(u.admin_fee ?? 150) })} />
+          <li set:html={t(lang, 'other_fee', { fee: money(u.admin_fee ?? 150) })} />
           <li>{t(lang, 'other_due')}</li>
         </ul>
         {u.property?.description && <><h2 class="h3">{t(lang, 'the_home')}</h2><p class="pre">{(lang === 'pt' && (u.property as any).description_pt) || u.property.description}</p></>}
@@ -155,11 +156,11 @@ const here = lp(lang, `/rooms/${u.slug}`);
                 </p>
                 <p class="small"><strong>{t(lang, 'contract')}:</strong> {fmtDate(plan.contractStart, undefined, loc)} – {fmtDate(plan.contractEnd, undefined, loc)}</p>
                 <table class="plan">
-                  {plan.lines.map((l) => <tr><td>{l.fraction === 1 ? new Date(l.from + 'T00:00:00Z').toLocaleDateString(loc, { month: 'short', year: 'numeric', timeZone: 'UTC' }) : `${fmtDate(l.from, { day: 'numeric' }, loc)}–${fmtDate(l.to, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}`}{l.discountPercent ? ` (−${l.discountPercent}%)` : ''}</td><td>{eur(l.amount)}</td></tr>)}
-                  <tr class="total"><td>{t(lang, 'total_rent')}</td><td>{eur(plan.rentTotal)}</td></tr>
-                  <tr><td>{t(lang, 'avg_month')}</td><td>{eur(plan.averageMonthly)}</td></tr>
-                  <tr><td>{t(lang, 'deposit_ref')}</td><td>{eur(plan.deposit)}</td></tr>
-                  <tr><td>{t(lang, 'admin_once')}</td><td>{eur(plan.adminFee)}</td></tr>
+                  {plan.lines.map((l) => <tr><td>{l.fraction === 1 ? monthLabel(lang, l.from) : `${fmtDate(l.from, { day: 'numeric' }, loc)}–${fmtDate(l.to, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}`}{l.discountPercent ? ` (−${l.discountPercent}%)` : ''}</td><td>{money(l.amount)}</td></tr>)}
+                  <tr class="total"><td>{t(lang, 'total_rent')}</td><td>{money(plan.rentTotal)}</td></tr>
+                  <tr><td>{t(lang, 'avg_month')}</td><td>{money(plan.averageMonthly)}</td></tr>
+                  <tr><td>{t(lang, 'deposit_ref')}</td><td>{money(plan.deposit)}</td></tr>
+                  <tr><td>{t(lang, 'admin_once')}</td><td>{money(plan.adminFee)}</td></tr>
                 </table>
                 <p class="small muted">{t(lang, 'due_note')}</p>
 
@@ -202,7 +203,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
       </section>
     )}
   </div>
-  <div class="bookbar"><div><strong>{t(lang, 'from')} {eur(fromPrice(u, today))}</strong><span class="small muted"> {t(lang, 'per_month')}</span></div><a class="btn btn-primary" href="#book">{t(lang, 'check_price')}</a></div>
+  <div class="bookbar"><div><strong>{t(lang, 'from')} {money(fromPrice(u, today))}</strong><span class="small muted"> {t(lang, 'per_month')}</span></div><a class="btn btn-primary" href="#book">{t(lang, 'check_price')}</a></div>
   <dialog class="share-dlg" id="share-dlg" aria-labelledby="share-h">
     <form method="dialog" class="share-close-f"><button class="share-x" aria-label={t(lang, 'close')}>×</button></form>
     <h2 id="share-h" class="h3">{t(lang, 'share_h')}</h2>
@@ -211,7 +212,7 @@ const here = lp(lang, `/rooms/${u.slug}`);
       <div class="share-meta">
         <span class="small muted">{shareHost}</span>
         <strong>{title} · Porta 85</strong>
-        <span class="small muted">{kindLabel} · {u.property?.neighbourhood ?? 'Lisboa'} · {t(lang, 'from')} {eur(fromPrice(u, today))}{t(lang, 'per_month')}</span>
+        <span class="small muted">{kindLabel} · {u.property?.neighbourhood ?? 'Lisboa'} · {t(lang, 'from')} {money(fromPrice(u, today))}{t(lang, 'per_month')}</span>
       </div>
     </div>
     {checkIn && checkOut && plan && <p class="small muted">{t(lang, 'share_dates', { a: fmtDate(checkIn, undefined, loc), b: fmtDate(checkOut, undefined, loc) })}</p>}

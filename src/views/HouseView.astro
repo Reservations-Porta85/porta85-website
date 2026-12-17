@@ -29,6 +29,7 @@ const bits = [
   p.has_living_room ? t(lang, 'living_room') : null,
   p.has_elevator ? t(lang, 'elevator') : null,
 ].filter(Boolean).join(' · ');
+const money = (n: number) => eur(n, lang);
 ---
 <Base lang={lang} title={name} description={`${bits} · ${p.neighbourhood ?? 'Lisboa'}`} image={photos[0]}>
   <div class="wrap" style="padding-top:28px">
@@ -38,7 +39,7 @@ const bits = [
     {results.length > 0 && (
       <p class="hsum">
         <span>{firstIn && !isNow(firstIn) ? t(lang, 'house_avail_from', { d: fmtDate(firstIn, undefined, locale(lang)) }) : t(lang, 'avail_now')}</span>
-        {minPrice != null && <span>{t(lang, 'house_price_from', { p: eur(minPrice) })}</span>}
+        {minPrice != null && <span>{t(lang, 'house_price_from', { p: money(minPrice) })}</span>}
         <a href="#rooms">{t(lang, 'house_rooms_n', { n: results.length })} ↓</a>
       </p>
     )}

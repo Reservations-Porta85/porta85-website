@@ -248,3 +248,14 @@ export const WINDOW_CODES = ['street', 'courtyard', 'interior', 'skylight', 'bal
 /** Translate a bed / window code; free text written before the codes existed is shown as it is. */
 export function bedLabel(lang: Lang, v: string | null | undefined) { return v ? ((BED_CODES as readonly string[]).includes(v) ? t(lang, `bed_${v}` as any) : v) : null; }
 export function windowLabel(lang: Lang, v: string | null | undefined) { return v ? ((WINDOW_CODES as readonly string[]).includes(v) ? t(lang, `win_${v}` as any) : v) : null; }
+
+const MONTHS_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "fevereiro 2027" / "February 2027"; short: "fev. 27" / "Feb 27" (Intl gives "02/2027" for pt-PT on some runtimes). */
+export function monthLabel(lang: Lang, iso: string, short = false) {
+  const y = iso.slice(0, 4), m = Number(iso.slice(5, 7)) - 1;
+  const name = (lang === 'pt' ? MONTHS_PT : MONTHS_EN)[m];
+  if (!short) return `${lang === 'pt' ? name.charAt(0).toUpperCase() + name.slice(1) : name} ${y}`;
+  const ab = lang === 'pt' ? name.slice(0, 3) + '.' : name.slice(0, 3);
+  return `${ab} ${y.slice(2)}`;
+}

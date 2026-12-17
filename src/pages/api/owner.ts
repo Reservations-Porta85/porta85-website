@@ -11,7 +11,8 @@ const MAX_FILES = 8, MAX_BYTES = 8 * 1024 * 1024;
 export const POST: APIRoute = async ({ request, redirect, url }) => {
   const f = await request.formData();
   const get = (k: string, max = 300) => String(f.get(k) ?? '').trim().slice(0, max);
-  const back = get('return').startsWith('/') ? get('return') : '/owners';
+  // only paths of this site ("//other.site" would send people elsewhere)
+  const back = /^\/(?![\/\\])/.test(get('return')) ? get('return') : '/owners';
   const lang = get('lang') === 'pt' ? 'pt' : 'en';
   const pt = lang === 'pt';
   const fail = (msg: string) => redirect(`${back}?${new URLSearchParams({ error: msg })}#form`, 303);

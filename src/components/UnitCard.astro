@@ -17,6 +17,7 @@ const feats = [
   u.balcony ? t(lang, 'balcony') : null,
   u.capacity > 1 ? t(lang, 'up_to_people', { n: u.capacity }) : null,
 ].filter(Boolean);
+const money = (n: number) => eur(n, lang);
 ---
 <a class="card" href={href}>
   <div class="card-img" style={photo ? `background-image:url('${photo}')` : ''}>
@@ -27,6 +28,6 @@ const feats = [
     <div class="card-title">{title}</div>
     <div class="card-meta">{u.property?.neighbourhood ?? 'Lisboa'}{u.property?.rooms_count && u.kind === 'room' ? ` · ${t(lang, 'home_n', { n: u.property.rooms_count })}` : ''}</div>
     <div class="card-feats">{feats.map((f) => <span class="tag light">{f}</span>)}</div>
-    <div class="card-price"><small>{r.priceIsFrom ? t(lang, 'from') : t(lang, 'avg')} </small>{eur(r.price)}<small> {t(lang, 'per_month_bills')}</small></div>
+    <div class="card-price"><small>{r.priceIsFrom ? t(lang, 'from') : t(lang, 'avg')} </small>{money(r.price)}<small> {t(lang, 'per_month_bills')}</small></div>
   </div>
 </a>

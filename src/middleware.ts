@@ -12,5 +12,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
   const res = await next();
   if (path.startsWith('/admin')) res.headers.set('X-Robots-Tag', 'noindex');
+  // basic browser protections: no framing by other sites, no MIME sniffing, limited referrer
+  try {
+    res.headers.set('X-Frame-Options', 'SAMEORIGIN');
+    res.headers.set('X-Content-Type-Options', 'nosniff');
+    res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  } catch { /* some redirect responses have read-only headers */ }
   return res;
 });

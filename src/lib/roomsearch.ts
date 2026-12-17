@@ -1,12 +1,12 @@
 // Search of the rooms page, shared by the page and by the map data endpoint (/api/map).
-import { listUnits, stayConfig, todayISO } from './data';
+import { listUnits, stayConfig, todayISO, pricingRules } from './data';
 import { nextOffer } from './pricing';
 import { search, fmtDate, eur } from './search';
 import { groupByHouse, houseName, roomNumber, type HouseGroup } from './houses';
 import { t, lp, locale, ptTitle, type Lang } from './i18n';
 
 export async function runSearch(sp: URLSearchParams) {
-  const cfg = await stayConfig();
+  const [cfg, rules] = await Promise.all([stayConfig(), pricingRules()]);
   const today = todayISO();
   const asked = cfg.offers.find((o) => o.active && o.slug === sp.get('offer'));
   const od = asked ? nextOffer(asked, today) : null;
@@ -19,6 +19,7 @@ export async function runSearch(sp: URLSearchParams) {
     minBudget: sp.get('min') ? Number(sp.get('min')) : undefined,
     kind: sp.get('kind') || undefined,
     bathroom: sp.get('bath') === '1',
+    pricing: { discounts: rules.discounts, tiers: cfg.tiers, offers: cfg.offers },
   };
   const nbs = sp.getAll('nb').filter(Boolean);
   const sort = ['price_asc', 'price_desc'].includes(sp.get('sort') ?? '') ? sp.get('sort')! : '';
@@ -52,6 +53,7 @@ export interface MapPoint { lat: number; lng: number; label?: string; title?: st
 /** One pin per house: lowest price as label; popup card with the house, first move-in, price from and its rooms. */
 export function mapPoints(houses: HouseGroup[], lang: Lang, qs: string, today: string): MapPoint[] {
   const loc = locale(lang);
+  const money = (n: number) => eur(n, lang);
   // one pin per house: lowest price as label; popup with the house, first move-in, price from and its rooms
   const esc = (x: unknown) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c]);
   const dfmt = (d: string | null) => (d && d > today ? fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }, loc) : null);
@@ -67,17 +69,17 @@ export function mapPoints(houses: HouseGroup[], lang: Lang, qs: string, today: s
       const label = n != null ? `<strong>${esc(t(lang, r.unit.kind === 'studio' ? 'studio_n' : 'room_n', { n }))}</strong> · ` : '';
       const d = dfmt(r.moveIn);
       const rq = r.near && r.moveIn ? qs.replace(/in=[^&]*/, `in=${r.moveIn}`) : qs;
-      return `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${rq}">${label}${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a><span>${esc(d ? t(lang, 'avail_from_long', { d }) : t(lang, 'avail_now'))} · ${esc(t(lang, r.priceIsFrom ? 'price_from_short' : 'price_avg_short', { p: eur(r.price) }))}</span></li>`;
+      return `<li><a href="${lp(lang, '/rooms/' + r.unit.slug)}${rq}">${label}${esc(lang === 'pt' ? (r.unit.title_pt || ptTitle(r.unit.title)) : r.unit.title)}</a><span>${esc(d ? t(lang, 'avail_from_long', { d }) : t(lang, 'avail_now'))} · ${esc(t(lang, r.priceIsFrom ? 'price_from_short' : 'price_avg_short', { p: money(r.price) }))}</span></li>`;
     }).join('');
     const html = `<div class="mc">
       <a class="mc-img" href="${href}"${photo ? ` style="background-image:url('${esc(photo)}')"` : ''}><span>${esc(t(lang, studios ? 'house_studios_n' : 'house_rooms_n', { n: g.results.length }))}</span></a>
       <div class="mc-body">
         <a class="mc-title" href="${href}">${esc(name)}</a>
         <div class="mc-nb">${esc(p.neighbourhood ?? 'Lisboa')}</div>
-        <div class="mc-sum">${esc(first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now'))}<br>${esc(t(lang, 'house_price_from', { p: eur(g.minPrice) }))}</div>
+        <div class="mc-sum">${esc(first ? t(lang, 'house_avail_from', { d: first }) : t(lang, 'avail_now'))}<br>${esc(t(lang, 'house_price_from', { p: money(g.minPrice) }))}</div>
         <details class="mc-rooms"><summary>${esc(t(lang, studios ? 'house_see_studios' : 'house_see_rooms', { n: g.results.length }))}<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><ul>${rooms}</ul></details>
         <a class="mc-btn" href="${href}">${esc(t(lang, 'house_see'))} →</a>
       </div></div>`;
-    return { lat: p.lat!, lng: p.lng!, label: eur(g.minPrice), title: name, html };
+    return { lat: p.lat!, lng: p.lng!, label: money(g.minPrice), title: name, html };
   });
 }
