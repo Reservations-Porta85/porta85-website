@@ -4,12 +4,12 @@
 // mode: markers = price pins (search), pin = one building, area = approximate circle.
 import { t, type Lang } from '../lib/i18n';
 export interface MapPoint { lat: number; lng: number; label?: string; title?: string; html?: string }
-interface Props { id: string; points: MapPoint[]; mode?: 'markers' | 'area' | 'pin'; lazy?: 'visible' | 'open'; height?: number; lang: Lang }
-const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = Astro.props;
+interface Props { id: string; points: MapPoint[]; src?: string; mode?: 'markers' | 'area' | 'pin'; lazy?: 'visible' | 'open'; height?: number; lang: Lang }
+const { id, points, src, mode = 'markers', lazy = 'visible', height = 360, lang } = Astro.props;
 ---
-{points.length > 0 && (
+{(points.length > 0 || src) && (
   <div class={`map-wrap ${lazy === 'open' ? 'map-closed' : ''}`} id={`${id}-wrap`}>
-    <div class="map" id={id} style={`height:${height}px`} data-points={JSON.stringify(points)} data-mode={mode} data-lazy={lazy} data-loading={t(lang, 'map_loading')}></div>
+    <div class="map" id={id} style={`height:${height}px`} data-points={JSON.stringify(points)} data-src={src ?? ''} data-mode={mode} data-lazy={lazy} data-loading={t(lang, 'map_loading')}></div>
   </div>
 )}
 <script>
@@ -24,7 +24,8 @@ const { id, points, mode = 'markers', lazy = 'visible', height = 360, lang } = A
     el.textContent = el.dataset.loading ?? '';
     const L = await loadLeaflet();
     el.textContent = '';
-    const pts = JSON.parse(el.dataset.points || '[]');
+    // points either come with the page or are fetched from data-src when the map opens
+    const pts = el.dataset.src ? await fetch(el.dataset.src).then((r) => r.json()).catch(() => []) : JSON.parse(el.dataset.points || '[]');
     const map = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true });
     L.control.zoom({ position: 'bottomleft' }).addTo(map);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {

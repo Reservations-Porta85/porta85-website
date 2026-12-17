@@ -22,7 +22,16 @@ export interface Result {
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 
 /** Reference price without dates: lowest month in the next 12 months that the unit can actually be booked from. */
-export function fromPrice(u: Unit, today = todayISO()): number {
+// next move-in and "from" price only change once a day: remember them per room (the room list is cached)
+const memo = new WeakMap<Unit, { day: string; mi: string | null; from: number }>();
+function daily(u: Unit, today: string) {
+  let m = memo.get(u);
+  if (!m || m.day !== today) { m = { day: today, mi: nextMoveIn(u, today), from: computeFrom(u, today) }; memo.set(u, m); }
+  return m;
+}
+export function fromPrice(u: Unit, today = todayISO()): number { return daily(u, today).from; }
+
+function computeFrom(u: Unit, today: string): number {
   const p = pricingOf(u);
   const start = nextMoveIn(u, today) ?? today;
   const [y, m] = start.split('-').map(Number);
@@ -85,9 +94,8 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
         }
       }
     } else {
-      const mi = nextMoveIn(u, today);
+      const { mi, from: price } = daily(u, today);
       if (!mi) continue;
-      const price = fromPrice(u, today);
       if (outOfBudget(q, price)) continue;
       exact.push({ unit: u, moveIn: mi, near: false, price, priceIsFrom: true });
     }
