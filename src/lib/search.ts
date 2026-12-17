@@ -39,6 +39,25 @@ export function fromPrice(u: Unit, today = todayISO()): number {
 const outOfBudget = (q: SearchQuery, price: number) =>
   (q.maxBudget != null && price > q.maxBudget) || (q.minBudget != null && price < q.minBudget);
 
+/**
+ * "Available soon": the earliest move-in within 31 days after the requested check-in from which the room
+ * is free (with the contract rounding of its cycle) all the way to the requested check-out, for at least
+ * the minimum stay. Rooms that are taken at some point before the check-out never qualify.
+ */
+export function nearMoveIn(u: Unit, checkIn: string, checkOut: string): string | null {
+  const minMonths = Math.max(1, u.min_stay_months ?? 1);
+  for (let i = 1; i <= 31; i++) {
+    const s = addDays(checkIn, i);
+    if (s >= checkOut) return null;
+    if (u.available_from && u.available_from > s) continue;
+    const c = contractDates(s, checkOut, u.cycle);
+    const months = (Date.parse(c.end) - Date.parse(c.start)) / 86400000 / 30.44;
+    if (months + 0.05 < minMonths) return null;
+    if (isFree(u.blocks ?? [], c.start, c.end)) return s;
+  }
+  return null;
+}
+
 export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: Result[] } {
   const today = todayISO();
   const filtered = units.filter((u) => {
@@ -58,8 +77,8 @@ export function search(units: Unit[], q: SearchQuery): { exact: Result[]; near: 
         if (outOfBudget(q, plan.averageMonthly)) continue;
         exact.push({ unit: u, moveIn: q.checkIn, near: false, price: plan.averageMonthly, priceIsFrom: false });
       } else {
-        const mi = nextMoveIn(u, q.checkIn);
-        if (mi && mi <= addDays(q.checkIn, 31)) {
+        const mi = nearMoveIn(u, q.checkIn, q.checkOut);
+        if (mi) {
           const price = fromPrice(u, today);
           if (outOfBudget(q, price)) continue;
           near.push({ unit: u, moveIn: mi, near: true, price, priceIsFrom: true });
