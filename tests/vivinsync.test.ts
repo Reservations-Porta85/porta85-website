@@ -51,6 +51,15 @@ describe('vivin sync', () => {
     expect((await undoRestore()).count).toBe(1);
     expect(settings.unit_overrides.u1.private_bathroom).toBe(true);
   });
+  it('main photos: counted per rooms/houses, restored and undone', async () => {
+    settings.main_photos = { u1: 'x', p1: 'y' };
+    const a = Object.fromEntries((await areas()).map((x) => [x.key, x.count]));
+    expect(a.m_unit).toBe(1); expect(a.m_prop).toBe(1);
+    expect((await restore('m_unit')).count).toBe(1);
+    expect(settings.main_photos).toEqual({ p1: 'y' });
+    await undoRestore();
+    expect(settings.main_photos).toEqual({ p1: 'y', u1: 'x' });
+  });
   it('builds the Excel', async () => {
     const b = await differencesXlsx();
     expect(b.byteLength).toBeGreaterThan(1000);

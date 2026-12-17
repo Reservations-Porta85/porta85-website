@@ -1,6 +1,6 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db, stayConfig, acceptedOffers } from '../../../lib/data';
+import { db, stayConfig, acceptedOffers, getSetting, setMainPhoto } from '../../../lib/data';
 const id = Astro.params.id!;
 const cfg = await stayConfig();
 let msg = '';
@@ -41,6 +41,7 @@ if (Astro.request.method === 'POST') {
     }
     if (!err) { const r = await db().from('settings').upsert({ key: 'geocode', value: cache }); err = r.error?.message; }
   }
+  if (!err && f.has('main_photo')) { const e3 = await setMainPhoto(id, String(f.get('main_photo')) || null); err = e3?.message; }
   msg = err ? `Erro ao gravar: ${err}` : 'Alterações gravadas.';
 }
 const { data: p } = await db().from('properties').select('*').eq('id', id).maybeSingle();
@@ -49,6 +50,7 @@ const { data: geoRow } = await db().from('settings').select('value').eq('key', '
 const geo = (geoRow?.value as any)?.[id] ?? null;
 const { data: units } = await db().from('units').select('id,code,title_en,vivin_title,published,stay_types').eq('property_id', id).order('code');
 const own: string[] = p.photos ?? [];
+const mainPhoto = ((await getSetting<Record<string, string>>('main_photos', {})) ?? {})[id] ?? '';
 const viv: string[] = p.vivin_photos ?? [];
 const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); return !a ? 'Todas' : a.length ? a.map((s) => cfg.offers.find((o) => o.slug === s)?.name_pt ?? s).join(', ') : 'Nenhuma'; };
 ---
@@ -68,6 +70,13 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
     <label class="check"><input type="checkbox" name="apply_stays" value="1" /> <span>Aplicar a todas as {units?.length ?? 0} units</span></label>
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-top:8px">
       {cfg.offers.map((o) => <label class="check"><input type="checkbox" name="stay_all" value={o.slug} checked /> <span>{o.name_pt}</span></label>)}
+    </div>
+
+    <h2 class="h3" style="margin-top:24px">Foto principal da casa</h2>
+    <p class="muted small">Aparece no cartão da casa, na vista por casa e no topo da página da casa.</p>
+    <div class="mainpick">
+      <label class="mp-item mp-none"><input type="radio" name="main_photo" value="" checked={!mainPhoto || !(own.length ? own : viv).includes(mainPhoto)} /><span>Ordem do Vivin</span></label>
+      {(own.length ? own : viv).map((ph, i) => <label class="mp-item"><input type="radio" name="main_photo" value={ph} checked={mainPhoto === ph} /><img src={ph} alt={`Foto ${i + 1}`} loading="lazy" /><span class="mp-n">{i + 1}</span></label>)}
     </div>
 
     <h2 class="h3" style="margin-top:24px">Fotos das zonas comuns</h2>
@@ -116,3 +125,12 @@ const offersLabel = (v: string[] | null) => { const a = acceptedOffers(v); retur
     ))}</tbody>
   </table>
 </Admin>
+<style>
+  .mainpick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mp-item { position: relative; display: grid; place-items: center; width: 112px; height: 84px; border-radius: 10px; overflow: hidden; border: 3px solid transparent; cursor: pointer; margin: 0; background: var(--campo); }
+  .mp-item input { position: absolute; opacity: 0; }
+  .mp-item img { width: 100%; height: 100%; object-fit: cover; }
+  .mp-item:has(input:checked) { border-color: var(--verde); box-shadow: 0 0 0 2px var(--floresta); }
+  .mp-n { position: absolute; left: 6px; top: 6px; background: rgba(18,58,43,.8); color: #fff; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
+  .mp-none span { font-size: .8rem; font-weight: 700; text-align: center; padding: 6px; }
+</style>

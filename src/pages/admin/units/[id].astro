@@ -1,6 +1,6 @@
 ---
 import Admin from '../../../layouts/Admin.astro';
-import { db, stayConfig, acceptedOffers, getSetting, saveOverrides, type UnitOverride } from '../../../lib/data';
+import { db, stayConfig, acceptedOffers, getSetting, saveOverrides, setMainPhoto, type UnitOverride } from '../../../lib/data';
 import { t, BED_CODES, WINDOW_CODES } from '../../../lib/i18n';
 const id = Astro.params.id!;
 const cfg = await stayConfig();
@@ -40,11 +40,14 @@ if (Astro.request.method === 'POST') {
   if (cp === '') delete next.couples_allowed; else next.couples_allowed = cp === 'yes';
   all[id] = next; Object.assign(ov, next);
   const { error: e2 } = await db().from('settings').upsert({ key: 'unit_overrides', value: all });
+  if (f.has('main_photo')) await setMainPhoto(id, String(f.get('main_photo')) || null);
   msg = error || e2 ? `Erro ao gravar: ${(error ?? e2)!.message}` : 'Alterações gravadas.';
 }
 const { data: u } = await db().from('units').select('*, property:properties(id,code,name)').eq('id', id).maybeSingle();
 if (!u) return Astro.redirect('/admin/portfolio');
 const ownPhotos: string[] = u.photos ?? [];
+const mainPhoto = ((await getSetting<Record<string, string>>('main_photos', {})) ?? {})[id] ?? '';
+const shownPhotos = ownPhotos.length ? ownPhotos : (u.vivin_photos ?? []);
 const vivinPhotos: string[] = u.vivin_photos ?? [];
 const acc = acceptedOffers(u.stay_types);
 const accepts = (slug: string) => !acc || acc.includes(slug);
@@ -93,6 +96,13 @@ const sim = (v: boolean | null | undefined) => (v === true ? 'Sim' : v === false
       {cfg.offers.map((o) => <label class="check"><input type="checkbox" name="offers" value={o.slug} checked={accepts(o.slug)} /> <span>{o.name_pt} <span class="small muted">({o.start} → {o.end})</span></span></label>)}
     </div>
 
+    <h2 class="h3" style="margin-top:24px">Foto principal</h2>
+    <p class="muted small">Clica na foto que deve aparecer primeiro no site (cartão do quarto e galeria). "Ordem do Vivin" usa a 1.ª foto do Vivin.</p>
+    <div class="mainpick">
+      <label class="mp-item mp-none"><input type="radio" name="main_photo" value="" checked={!mainPhoto || !shownPhotos.includes(mainPhoto)} /><span>Ordem do Vivin</span></label>
+      {shownPhotos.map((ph, i) => <label class="mp-item"><input type="radio" name="main_photo" value={ph} checked={mainPhoto === ph} /><img src={ph} alt={`Foto ${i + 1}`} loading="lazy" /><span class="mp-n">{i + 1}</span></label>)}
+    </div>
+
     <h2 class="h3" style="margin-top:24px">Fotos</h2>
     {ownPhotos.length ? (
       <>
@@ -119,3 +129,12 @@ const sim = (v: boolean | null | undefined) => (v === true ? 'Sim' : v === false
     </div>
   </form>
 </Admin>
+<style>
+  .mainpick { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mp-item { position: relative; display: grid; place-items: center; width: 112px; height: 84px; border-radius: 10px; overflow: hidden; border: 3px solid transparent; cursor: pointer; margin: 0; background: var(--campo); }
+  .mp-item input { position: absolute; opacity: 0; }
+  .mp-item img { width: 100%; height: 100%; object-fit: cover; }
+  .mp-item:has(input:checked) { border-color: var(--verde); box-shadow: 0 0 0 2px var(--floresta); }
+  .mp-n { position: absolute; left: 6px; top: 6px; background: rgba(18,58,43,.8); color: #fff; font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
+  .mp-none span { font-size: .8rem; font-weight: 700; text-align: center; padding: 6px; }
+</style>

@@ -147,9 +147,12 @@ export async function listUnits(): Promise<Unit[]> {
     getSetting<Record<string, { lat: number | null; lng: number | null }>>('geocode', {}),
     getSetting<Record<string, UnitOverride>>('unit_overrides', {}),
   ]);
+  const main = (await getSetting<Record<string, string>>('main_photos', {})) ?? {};
   return (data ?? []).map((r: any) => {
     const u = mapUnitRow(r);
     applyOverride(u, ov?.[u.id]);
+    u.photos = firstPhoto(u.photos, main[u.id]);
+    if (u.property) u.property.photos = firstPhoto(u.property.photos, main[u.property_id]);
     const g = geo?.[u.property_id];
     if (u.property && g?.lat != null && g?.lng != null) {
       // never send the building's position to the browser: shift it up to ~120 m (stable per house)
@@ -214,6 +217,12 @@ export function fuzz(id: string) {
   return { dLat: (dist * Math.cos(ang)) / 111320, dLng: (dist * Math.sin(ang)) / (111320 * Math.cos((38.72 * Math.PI) / 180)) };
 }
 
+/** Puts the chosen main photo first (only if it is still one of the photos). */
+function firstPhoto(list: string[] | null | undefined, chosen?: string): string[] {
+  const l = list ?? [];
+  return chosen && l.includes(chosen) ? [chosen, ...l.filter((x) => x !== chosen)] : l;
+}
+
 /** Manual values for fields the Vivin sync rewrites every 30 minutes (kept in settings.unit_overrides). */
 export interface UnitOverride { private_bathroom?: boolean; size_m2?: number; couples_allowed?: boolean }
 export const OVERRIDE_FIELDS = ['private_bathroom', 'size_m2', 'couples_allowed'] as const;
@@ -221,6 +230,14 @@ function applyOverride(u: Unit, o?: UnitOverride) {
   if (!o) return;
   for (const k of OVERRIDE_FIELDS) if (o[k] !== undefined && o[k] !== null) (u as any)[k] = o[k];
 }
+/** Main photo chosen in the back office for a unit or a house (null = Vivin's order). */
+export async function setMainPhoto(id: string, url: string | null) {
+  const cur = { ...((await getSetting<Record<string, string>>('main_photos', {})) ?? {}) };
+  if (url) cur[id] = url; else delete cur[id];
+  const { error } = await db().from('settings').upsert({ key: 'main_photos', value: cur });
+  return error;
+}
+
 export async function saveOverrides(changes: Record<string, UnitOverride>) {
   const cur = await getSetting<Record<string, UnitOverride>>('unit_overrides', {});
   const next = { ...(cur ?? {}) };

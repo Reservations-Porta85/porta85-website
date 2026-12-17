@@ -5,7 +5,7 @@ import { ENV } from './env';
 
 type Row = Record<string, any>;
 export interface Area { key: string; group: 'Quartos' | 'Casas'; label: string; note: string; vivin: boolean; count: number }
-interface Backup { area: string; label: string; at: string; table: 'units' | 'properties' | 'overrides' | 'geocode'; field?: string; values: Record<string, any> }
+interface Backup { area: string; label: string; at: string; table: 'units' | 'properties' | 'overrides' | 'geocode' | 'main'; field?: string; values: Record<string, any> }
 
 const UNIT_COLS = 'id,code,property_id,kind,vivin_kind,title_en,title_pt,vivin_title,description_en,description_pt,photos,vivin_photos,private_bathroom,size_m2,couples_allowed';
 const PROP_COLS = 'id,code,name,neighbourhood,description_en,description_pt,vivin_description,photos,vivin_photos';
@@ -54,6 +54,10 @@ export async function areas(): Promise<Area[]> {
       count: Object.values(ov).filter((o) => o && (o as any)[a.field] !== undefined).length,
     });
   }
+  const main = (await getSetting<Record<string, string>>('main_photos', {})) ?? {};
+  const unitIds = new Set(units.map((u) => u.id));
+  out.splice(out.findIndex((x) => x.key === 'p_desc'), 0, { key: 'm_unit', group: 'Quartos', label: 'Foto principal escolhida no site', note: 'Vazio = a 1.ª foto do Vivin.', vivin: true, count: Object.keys(main).filter((id) => unitIds.has(id)).length });
+  out.push({ key: 'm_prop', group: 'Casas', label: 'Foto principal da casa escolhida no site', note: 'Vazio = a 1.ª foto do Vivin.', vivin: true, count: Object.keys(main).filter((id) => !unitIds.has(id)).length });
   out.push({ key: 'g_manual', group: 'Casas', label: 'Posição no mapa (definida à mão)', note: 'Ao repor, volta a ser calculada pela morada do Vivin na próxima sincronização.', vivin: true,
     count: Object.values(geo).filter((g: any) => g?.manual).length });
   return out;
@@ -78,6 +82,15 @@ export async function restore(key: string): Promise<{ count: number; error?: str
     const next: any = { ...ov };
     for (const id of ids) { next[id] = { ...next[id] }; delete next[id][oa.field]; }
     const { error } = await db().from('settings').upsert({ key: 'unit_overrides', value: next });
+    if (error) return { count: 0, error: error.message };
+  } else if (key === 'm_unit' || key === 'm_prop') {
+    const main = { ...((await getSetting<Record<string, string>>('main_photos', {})) ?? {}) };
+    const unitIds = new Set(units.map((u) => u.id));
+    const ids = Object.keys(main).filter((id) => (key === 'm_unit') === unitIds.has(id));
+    if (!ids.length) return { count: 0 };
+    backup = { area: key, label: key === 'm_unit' ? 'Foto principal (quartos)' : 'Foto principal (casas)', at: new Date().toISOString(), table: 'main', values: Object.fromEntries(ids.map((id) => [id, main[id]])) };
+    for (const id of ids) delete main[id];
+    const { error } = await db().from('settings').upsert({ key: 'main_photos', value: main });
     if (error) return { count: 0, error: error.message };
   } else if (key === 'g_manual') {
     const ids = Object.keys(geo).filter((id) => geo[id]?.manual);
@@ -107,6 +120,9 @@ export async function undoRestore(): Promise<{ count: number; error?: string }> 
     const ov: any = { ...((await getSetting<Record<string, UnitOverride>>('unit_overrides', {})) ?? {}) };
     for (const id of ids) ov[id] = { ...(ov[id] ?? {}), [b.field!]: b.values[id] };
     await db().from('settings').upsert({ key: 'unit_overrides', value: ov });
+  } else if (b.table === 'main') {
+    const main: any = { ...((await getSetting<Record<string, string>>('main_photos', {})) ?? {}), ...b.values };
+    await db().from('settings').upsert({ key: 'main_photos', value: main });
   } else {
     const geo: any = { ...((await getSetting<Record<string, any>>('geocode', {})) ?? {}), ...b.values };
     await db().from('settings').upsert({ key: 'geocode', value: geo });
