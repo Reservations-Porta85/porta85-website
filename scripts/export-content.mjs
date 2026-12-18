@@ -11,7 +11,14 @@ const { data: props, error: e2 } = await db.from('properties')
   .select('id,code,name,neighbourhood,rooms_count,bathrooms_count,has_living_room,description_en,description_pt,vivin_description').order('code');
 if (e2) throw e2;
 const { data: ov } = await db.from('settings').select('value').eq('key', 'unit_overrides').maybeSingle();
+// Whole apartments (phase 2 page): also their price and availability data, to plan the page.
+const { data: apts } = await db.from('units')
+  .select('id,code,property_id,vivin_kind,published,rent_type,base_rent,rent_by_month,deposit,admin_fee,cleaning_fee,bills_cap,min_stay_months,max_stay_months,available_from,status,blocks,vivin_photos,photos,capacity,size_m2,vivin_raw')
+  .eq('vivin_kind', 'apartment');
+const { data: aprops } = await db.from('properties').select('id,code,name,address,vivin_photos,photos,vivin_raw').in('id', (apts ?? []).map((a) => a.property_id));
 const out = {
+  apartments: (apts ?? []).map(({ vivin_raw, ...a }) => ({ ...a, room: vivin_raw?.room ?? null, listing: vivin_raw?.listing ?? null })),
+  apartment_properties: (aprops ?? []).map(({ vivin_raw, ...p }) => ({ ...p, rooms: (vivin_raw?.rooms ?? []).map((r) => ({ id: r.id, name: r.name, type: r.type })), keys: Object.keys(vivin_raw ?? {}) })),
   units: units.map((u) => {
     const raw = u.vivin_raw ?? {};
     const { vivin_raw, ...rest } = u;
