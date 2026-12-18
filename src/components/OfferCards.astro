@@ -2,8 +2,8 @@
 import { nextOffer, type StayOffer } from '../lib/pricing';
 import { fmtDate } from '../lib/search';
 import { t, lp, locale, type Lang } from '../lib/i18n';
-interface Props { lang: Lang; offers: StayOffer[]; today: string; selected?: string; compact?: boolean }
-const { lang, offers, today, selected, compact = false } = Astro.props;
+interface Props { lang: Lang; offers: StayOffer[]; today: string; selected?: string; compact?: boolean; perks?: Record<string, string> }
+const { lang, offers, today, selected, compact = false, perks = {} } = Astro.props;
 const loc = locale(lang);
 const list = offers.filter((o) => o.active).map((o) => ({ o, ...nextOffer(o, today) }));
 const rooms = lp(lang, '/rooms');
@@ -20,6 +20,7 @@ const rooms = lp(lang, '/rooms');
         <h3>{lang === 'pt' ? o.name_pt : o.name_en}</h3>
         <p class="offer-dates">{fmtDate(start, { day: 'numeric', month: 'short', year: 'numeric' }, loc)} – {fmtDate(end, { day: 'numeric', month: 'short', year: 'numeric' }, loc)}</p>
         <p class="muted">{lang === 'pt' ? o.blurb_pt : o.blurb_en}</p>
+        {perks[o.slug] && <p class="offer-perk">★ {perks[o.slug]}</p>}
         <span class="offer-cta">{t(lang, 'offer_see')} →</span>
       </a>
     ))}
@@ -33,6 +34,7 @@ const rooms = lp(lang, '/rooms');
   .offer-card h3 { margin: 0; }
   .offer-card p { margin: 0; }
   .offer-dates { font-weight: 700; color: #1A7A4C; } /* darker green: readable on white (WCAG AA) */
+  .offer-perk { margin: 2px 0 0; font-weight: 700; font-size: .9rem; background: #FFF6D8; border-radius: 10px; padding: 6px 10px; align-self: flex-start; }
   .offer-cta { margin-top: auto; padding-top: 8px; font-weight: 700; }
   .offer-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
   .chip { padding: 9px 16px; border-radius: 999px; border: 1px solid var(--campo-borda); background: var(--campo); color: var(--cinza); text-decoration: none; font-weight: 600; font-size: .875rem; transition: border-color .15s, background .15s; }

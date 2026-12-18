@@ -58,13 +58,13 @@ export function bookingCustomer(c: BookingCtx): Mail {
 <h1 style="font-size:22px;margin:0 0 12px">Obrigado, ${first}!</h1>
 <p style="margin:0 0 8px">Recebemos o teu pedido para <strong>${esc(unitTitle)}</strong> e respondemos em 24 horas úteis.</p>
 <p style="margin:0 0 8px">Isto ainda é um pedido, não uma reserva: <strong>não há nada a pagar agora</strong>. Fica aqui o resumo do que viste no site.</p>
-${planHtml(plan, 'pt')}
+${planHtml(plan, 'pt')}${plan.studentDiscount ? '<p style="font-size:13px;background:#FFF6D8;border-radius:10px;padding:8px 10px;margin:10px 0 0">Desconto de estudante: vamos pedir-te o certificado de matrícula antes do contrato.</p>' : ''}
 <p style="margin:18px 0 0">${button(unitUrl, 'Ver o quarto')}${button(whatsappUs, 'Falar no WhatsApp', 'green')}</p>
 <p style="margin:18px 0 0">Se tiveres alguma dúvida, basta responder a este email.<br>Até breve,<br>Equipa Porta 85</p>` : `
 <h1 style="font-size:22px;margin:0 0 12px">Thank you, ${first}!</h1>
 <p style="margin:0 0 8px">We've received your request for <strong>${esc(unitTitle)}</strong> and will get back to you within 24 working hours.</p>
 <p style="margin:0 0 8px">This is a request, not a booking yet: <strong>there's nothing to pay now</strong>. Here's a summary of what you saw on the website.</p>
-${planHtml(plan, 'en')}
+${planHtml(plan, 'en')}${plan.studentDiscount ? '<p style="font-size:13px;background:#FFF6D8;border-radius:10px;padding:8px 10px;margin:10px 0 0">Student discount: we will ask you for your enrolment certificate before the contract.</p>' : ''}
 <p style="margin:18px 0 0">${button(unitUrl, 'See the room')}${button(whatsappUs, 'Chat on WhatsApp', 'green')}</p>
 <p style="margin:18px 0 0">If you have any question, just reply to this email.<br>See you soon,<br>The Porta 85 team</p>` }),
     };

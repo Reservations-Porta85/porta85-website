@@ -6,8 +6,13 @@ if (Astro.request.method === 'POST') {
   const f = await Astro.request.formData();
   const a = String(f.get('action'));
   const months = f.getAll('months').map(Number).filter(Boolean);
-  if (a === 'add_discount' && months.length) await db().from('discount_rules').insert({ name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')) });
-  if (a === 'update_discount' && months.length) await db().from('discount_rules').update({ name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')) }).eq('id', String(f.get('id')));
+  const rule = { name: String(f.get('name') || 'Desconto'), stay_type: String(f.get('stay_type')), months, percent: Number(f.get('percent')), students_only: f.get('students_only') === '1' };
+  // without migration-004 the students_only column doesn't exist yet: save the rest and warn
+  const save = async (q: (r: any) => any) => { const r = await q(rule); if (r.error && /students_only/.test(r.error.message)) { const { students_only, ...rest } = rule; await q(rest); return 'Falta correr a migration-004 no Supabase: a regra foi gravada, mas ainda não ficou "só estudantes".'; } return r.error?.message ?? ''; };
+  let warn = '';
+  if (a === 'add_discount' && months.length) warn = await save((r) => db().from('discount_rules').insert(r));
+  if (a === 'update_discount' && months.length) warn = await save((r) => db().from('discount_rules').update(r).eq('id', String(f.get('id'))));
+  if (warn) return Astro.redirect('/admin/pricing?warn=' + encodeURIComponent(warn), 303);
   if (a === 'update_fee' && months.length) await db().from('admin_fee_rules').update({ months, amount: Number(f.get('amount')) }).eq('id', String(f.get('id')));
   if (a === 'toggle_discount') await db().from('discount_rules').update({ active: f.get('active') === '1' }).eq('id', String(f.get('id')));
   if (a === 'delete_discount') await db().from('discount_rules').delete().eq('id', String(f.get('id')));
@@ -27,6 +32,7 @@ const editD = (discounts ?? []).find((d: any) => d.id === Astro.url.searchParams
 const editF = (fees ?? []).find((r: any) => r.id === Astro.url.searchParams.get('fee'));
 ---
 <Admin title="Regras de preço">
+  {Astro.url.searchParams.get('warn') && <p class="alert alert-err">{Astro.url.searchParams.get('warn')}</p>}
   <p class="muted">Por defeito, o site mostra sempre o preço do Vivin. Estas regras aplicam-se por cima, e o pedido fica registado com os valores finais.</p>
   <div style="display:grid;gap:20px;max-width:860px">
     <div class="panel">
@@ -34,7 +40,7 @@ const editF = (fees ?? []).find((r: any) => r.id === Astro.url.searchParams.get(
       <table class="tbl" style="margin-bottom:16px">
         <tr><th>Nome</th><th>Aplica-se a</th><th>Meses</th><th>%</th><th></th></tr>
         {(discounts ?? []).map((d: any) => (
-          <tr style={editD?.id === d.id ? 'background:var(--menta)' : d.active ? '' : 'opacity:.55'}><td>{d.name}{!d.active && <span class="small muted"> (desativado)</span>}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
+          <tr style={editD?.id === d.id ? 'background:var(--menta)' : d.active ? '' : 'opacity:.55'}><td>{d.name}{d.students_only && <> <span class="st st-booked">Só estudantes</span></>}{!d.active && <span class="small muted"> (desativado)</span>}</td><td>{stayName[d.stay_type] ?? d.stay_type}</td><td>{d.months.map((m: number) => MONTHS[m - 1]).join(', ')}</td><td>−{d.percent}%</td>
             <td style="display:flex;gap:6px">
               <a class="btn btn-primary" style="padding:.2em .8em;font-size:.8rem" href={`?edit=${d.id}#discount-form`}>Editar</a>
               <form method="post"><input type="hidden" name="action" value="toggle_discount" /><input type="hidden" name="id" value={d.id} /><input type="hidden" name="active" value={d.active ? '0' : '1'} /><button class="btn btn-outline" style="padding:.2em .7em;font-size:.8rem">{d.active ? 'Desativar' : 'Ativar'}</button></form>
@@ -53,6 +59,7 @@ const editF = (fees ?? []).find((r: any) => r.id === Astro.url.searchParams.get(
           <div><label>Desconto %</label><input name="percent" type="number" min="1" max="100" value={editD?.percent ?? ''} required /></div>
         </div>
         <p style="margin:10px 0" set:html={monthsPicker(editD?.months ?? [])} />
+        <label class="check" style="margin:4px 0 12px"><input type="checkbox" name="students_only" value="1" checked={Boolean(editD?.students_only)} /> <span><strong>Só estudantes</strong> (com comprovativo de matrícula). No site, o cliente ativa "Sou estudante" para ver este desconto; a equipa confirma a matrícula antes do contrato.</span></label>
         <button class="btn btn-primary">{editD ? 'Guardar alterações' : 'Adicionar desconto'}</button>
         {editD && <a class="btn btn-outline" style="margin-left:8px" href="/admin/pricing">Cancelar</a>}
       </form>

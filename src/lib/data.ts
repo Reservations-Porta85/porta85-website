@@ -200,13 +200,13 @@ export async function getHome(slug: string): Promise<{ name: string; properties:
 }
 
 export async function pricingRules(): Promise<{ discounts: DiscountRule[]; adminFees: AdminFeeRule[] }> {
-  if (!hasDb()) return { discounts: [], adminFees: [{ months: [9], amount: 250 }] };
+  if (!hasDb()) return { discounts: [{ stayType: 'ano-letivo', months: [7, 8], percent: 40, studentsOnly: true }], adminFees: [{ months: [9], amount: 250 }] };
   const [d, a] = await Promise.all([
     db().from('discount_rules').select('*').eq('active', true),
     db().from('admin_fee_rules').select('*'),
   ]);
   return {
-    discounts: (d.data ?? []).map((r: any) => ({ stayType: ({ academic_year: 'ano-letivo', semester: 'flex' } as Record<string, string>)[r.stay_type] ?? r.stay_type, months: r.months, percent: Number(r.percent) })),
+    discounts: (d.data ?? []).map((r: any) => ({ stayType: ({ academic_year: 'ano-letivo', semester: 'flex' } as Record<string, string>)[r.stay_type] ?? r.stay_type, months: r.months, percent: Number(r.percent), studentsOnly: Boolean(r.students_only) })),
     adminFees: (a.data ?? []).map((r: any) => ({ months: r.months, amount: Number(r.amount) })),
   };
 }

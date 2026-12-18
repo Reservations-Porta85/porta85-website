@@ -106,3 +106,20 @@ describe('availability', () => {
     expect(p.rentTotal).toBe(600 * 12 * 0.95);
   });
 });
+
+describe('student-only summer discount', () => {
+  const base = { pricing: { rentType: 'fixed' as const, baseRent: 600 }, cycle: 'monthly' as const, today: '2026-12-18',
+    discounts: [{ stayType: 'ano-letivo', months: [7, 8], percent: 40, studentsOnly: true }] };
+  it('academic year, not a student: no summer discount', () => {
+    const p = buildPaymentPlan({ ...base, checkIn: '2027-09-01', checkOut: '2028-08-31' });
+    expect(p.rentTotal).toBe(7200); expect(p.studentDiscount).toBe(false);
+  });
+  it('academic year, student: July and August at 40% off', () => {
+    const p = buildPaymentPlan({ ...base, checkIn: '2027-09-01', checkOut: '2028-08-31', student: true });
+    expect(p.rentTotal).toBe(7200 - 2 * 240); expect(p.studentDiscount).toBe(true);
+  });
+  it('a student with a year from February gets nothing (not the academic year offer)', () => {
+    const p = buildPaymentPlan({ ...base, checkIn: '2027-02-01', checkOut: '2028-01-31', student: true });
+    expect(p.rentTotal).toBe(7200); expect(p.studentDiscount).toBe(false);
+  });
+});

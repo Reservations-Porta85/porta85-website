@@ -4,13 +4,18 @@ import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
 import FieldSelect from '../components/FieldSelect.astro';
 import OfferCards from '../components/OfferCards.astro';
-import { listUnits, stayConfig, todayISO } from '../lib/data';
+import { listUnits, stayConfig, todayISO, pricingRules } from '../lib/data';
+import { offerPerkTexts } from '../lib/pricing';
+import { monthLabel } from '../lib/i18n';
 import { search } from '../lib/search';
 import { t, lp, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const units = await listUnits();
 const cfg = await stayConfig();
+const rules = await pricingRules();
+const monthNames = (ms: number[]) => ms.map((m) => monthLabel(lang, `2000-${String(m).padStart(2, '0')}-01`).split(' ')[0].toLowerCase()).join(lang === 'pt' ? ' e ' : ' and ');
+const perks = offerPerkTexts(rules.discounts, cfg.offers, (p, ms) => t(lang, 'student_offer', { p, m: monthNames(ms) }));
 const { exact } = search(units, {});
 // home page rooms: the ones chosen in the back office first (if available), then the next available ones
 const chosen = exact.filter((r) => r.unit.featured);
@@ -50,7 +55,7 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
       <p class="eyebrow">{t(lang, 'offers_eyebrow')}</p>
       <h2>{t(lang, 'offers_h')}</h2>
       <p class="muted" style="max-width:640px">{t(lang, 'offers_p')}</p>
-      <OfferCards lang={lang} offers={cfg.offers} today={todayISO()}>
+      <OfferCards lang={lang} offers={cfg.offers} today={todayISO()} perks={perks}>
         <a class="offer-card pro-card" href={lp(lang, '/rooms')}>
           <h3>{t(lang, 'pro_h')}</h3>
           <p class="offer-dates">{t(lang, 'pro_dates')}</p>

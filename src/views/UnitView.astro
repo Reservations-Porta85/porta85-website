@@ -6,7 +6,7 @@ import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, t
 import MapView from '../components/MapView.astro';
 import Lightbox from '../components/Lightbox.astro';
 import { houseName } from '../lib/houses';
-import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer } from '../lib/pricing';
+import { buildPaymentPlan, contractDates, isFree, monthRent, nextOffer, studentPerks } from '../lib/pricing';
 import { fmtDate, eur, isNow, fromPrice } from '../lib/search';
 import { bedLabel, windowLabel, monthLabel } from '../lib/i18n';
 import { t, lp, locale, ptTitle, type Lang } from '../lib/i18n';
@@ -19,12 +19,14 @@ const moveIn = nextMoveIn(u, today);
 const checkIn = sp.get('in') || '';
 const checkOut = sp.get('out') || '';
 const persons = Math.min(u.capacity, Math.max(1, Number(sp.get('persons') || 1)));
+const student = sp.get('student') === '1';
 const sent = sp.get('sent') === '1';
 const formError = sp.get('error');
 const title = lang === 'pt' ? (u.title_pt || ptTitle(u.title)) : u.title;
 const k = u.kind === 'studio' ? t(lang, 'k_studio') : t(lang, 'k_room');
 
 let plan: ReturnType<typeof buildPaymentPlan> | null = null;
+let perks: ReturnType<typeof studentPerks> = [];
 let problem = '';
 const cfg = await stayConfig();
 const offerLinks = cfg.offers
@@ -43,7 +45,9 @@ if (checkIn && checkOut) {
       problem = t(lang, 'err_min', { n: u.min_stay_months ?? 1 });
     } else {
       const rules = await pricingRules();
-      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, tiers: cfg.tiers, offers: cfg.offers, allowedOffers: u.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: u.admin_fee ?? 150 });
+      plan = buildPaymentPlan({ pricing: pricingOf(u), cycle: u.cycle, checkIn, checkOut, today, persons, student, tiers: cfg.tiers, offers: cfg.offers, allowedOffers: u.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: u.admin_fee ?? 150 });
+      // student-only discounts this stay could get: offer the "I'm a student" switch
+      perks = studentPerks(rules.discounts, [plan.tier, ...plan.offers]);
     }
   }
 }
@@ -136,7 +140,7 @@ const money = (n: number) => eur(n, lang);
         ) : (
           <>
             <h2 class="h3" style="margin-top:0">{t(lang, 'your_stay')}</h2>
-            <form method="get" action="#book" class="dates" id="dates-form">
+            <form method="get" action="#book" class="dates" id="dates-form">{student && <input type="hidden" name="student" value="1" />}
               {offerLinks.length > 0 && (
                 <div class="offer-quick">
                   <span class="small muted">{t(lang, 'offer_shortcut')}:</span>
@@ -150,6 +154,12 @@ const money = (n: number) => eur(n, lang);
             {problem && <p class="notice error">{problem}</p>}
             {plan && (
               <div class="plan">
+                {perks.length > 0 && (
+                  <a class={`student-switch ${student ? 'on' : ''}`} href={`?${(() => { const x = new URLSearchParams(sp); if (student) x.delete('student'); else x.set('student', '1'); return x; })()}#book`} role="switch" aria-checked={student ? 'true' : 'false'}>
+                    <span class="sw" aria-hidden="true"></span>
+                    <span><strong>{t(lang, 'student_switch')}</strong><br /><span class="small">{t(lang, 'student_perk', { p: perks[0].percent, m: perks[0].months.map((m) => monthLabel(lang, `2000-${String(m).padStart(2, '0')}-01`).split(' ')[0].toLowerCase()).join(lang === 'pt' ? ' e ' : ' and ') })}</span></span>
+                  </a>
+                )}
                 <p class="stay-types">
                   {(() => { const tr = cfg.tiers.find((x) => x.slug === plan!.tier); return <span class="tag light">{tr ? (lang === 'pt' ? tr.name_pt : tr.name_en) : plan!.tier} · {t(lang, 'months_n', { n: String(plan!.months).replace('.', lang === 'pt' ? ',' : '.') })}</span>; })()}
                   {plan.offers.map((slug) => { const o = cfg.offers.find((x) => x.slug === slug); return o && <span class="tag">✓ {lang === 'pt' ? o.name_pt : o.name_en}</span>; })}
@@ -162,12 +172,13 @@ const money = (n: number) => eur(n, lang);
                   <tr><td>{t(lang, 'deposit_ref')}</td><td>{money(plan.deposit)}</td></tr>
                   <tr><td>{t(lang, 'admin_once')}</td><td>{money(plan.adminFee)}</td></tr>
                 </table>
+                {plan.studentDiscount && <p class="student-note">{t(lang, 'student_note')}</p>}
                 <p class="small muted">{t(lang, 'due_note')}</p>
 
                 <h3 class="form-title">{t(lang, 'req_h')}</h3>
                 {formError && <p class="notice error">{formError}</p>}
                 <form method="post" action="/api/lead">
-                  <input type="hidden" name="kind" value="booking" /><input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="kind" value="booking" /><input type="hidden" name="lang" value={lang} />{student && <input type="hidden" name="student" value="1" />}
                   <input type="hidden" name="unit" value={u.id} />
                   <input type="hidden" name="in" value={checkIn} /><input type="hidden" name="out" value={checkOut} />
                   <input type="hidden" name="persons" value={persons} />
@@ -266,6 +277,13 @@ const money = (n: number) => eur(n, lang);
   .stay-types { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
   .offer-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; grid-column: 1 / -1; margin-bottom: 4px; }
   .offer-quick a { text-decoration: none; }
+  .student-switch { display: flex; gap: 12px; align-items: center; background: var(--menta); border: 1.5px solid var(--menta-media); border-radius: 14px; padding: 10px 14px; margin: 8px 0 10px; color: var(--floresta); text-decoration: none; }
+  .student-switch:hover { border-color: var(--verde); }
+  .student-switch .sw { flex: none; width: 40px; height: 24px; border-radius: 999px; background: #C9D6CF; position: relative; transition: background .15s; }
+  .student-switch .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .student-switch.on .sw { background: var(--floresta); }
+  .student-switch.on .sw::after { left: 19px; }
+  .student-note { font-size: .8rem; color: var(--floresta); background: #FFF6D8; border-radius: 10px; padding: 8px 10px; margin: 8px 0 0; }
   .addr { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: -8px; font-size: .95rem; }
   .addr a { font-weight: 600; color: var(--floresta); }
   .stay-types button { border: 0; cursor: pointer; font-family: inherit; }

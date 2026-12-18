@@ -41,16 +41,16 @@ export const POST: APIRoute = async ({ request, redirect, url }) => {
     const c = contractDates(checkIn, checkOut, unit.cycle);
     if (!isFree(unit.blocks, c.start, c.end)) return fail(t(lang, 'err_taken'));
     const [rules, cfg] = await Promise.all([pricingRules(), stayConfig()]);
-    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, tiers: cfg.tiers, offers: cfg.offers, allowedOffers: unit.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 });
+    plan = buildPaymentPlan({ pricing: pricingOf(unit), cycle: unit.cycle, checkIn, checkOut, today: todayISO(), persons, student: get('student') === '1', tiers: cfg.tiers, offers: cfg.offers, allowedOffers: unit.offers ?? undefined, discounts: rules.discounts, adminFeeRules: rules.adminFees, defaultAdminFee: unit.admin_fee ?? 150 });
     const names = [cfg.tiers.find((x) => x.slug === plan!.tier)?.name_pt ?? plan.tier, ...plan.offers.map((o) => cfg.offers.find((x) => x.slug === o)?.name_pt ?? o)];
-    stay = names.join(' + ');
+    stay = names.join(' + ') + (plan.studentDiscount ? ' · ESTUDANTE: desconto pedido, confirmar matrícula' : '');
   }
 
   const row = {
     kind, unit_id: unit?.id ?? null, name, email,
     whatsapp: get('whatsapp') || null, check_in: checkIn || null, check_out: checkOut || null,
     stay_type: stay, persons: kind === 'booking' ? persons : null,
-    profile: get('profile') || null, organisation: get('organisation') || null, heard_from: get('heard') || null,
+    profile: get('profile') || (get('student') === '1' ? 'student' : null), organisation: get('organisation') || null, heard_from: get('heard') || null,
     message: get('message').slice(0, 4000) || null, consent: true, plan,
     utm: Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign'].map((k) => [k, new URL(request.headers.get('referer') || base).searchParams.get(k)]).filter(([, v]) => v)),
   };

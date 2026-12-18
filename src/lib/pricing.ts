@@ -22,8 +22,8 @@ export const DEFAULT_TIERS: StayTier[] = [
 
 export const DEFAULT_OFFERS: StayOffer[] = [
   { slug: 'ano-letivo', name_en: 'Academic year', name_pt: 'Ano letivo', start: '09-01', end: '08-31', active: true,
-    blurb_en: 'September to August, in line with the university calendar. July and August at a discount.',
-    blurb_pt: 'De setembro a agosto, ao ritmo das universidades portuguesas. Julho e agosto com desconto.' },
+    blurb_en: 'September to August, in line with the university calendar.',
+    blurb_pt: 'De setembro a agosto, ao ritmo das universidades portuguesas.' },
   { slug: 'semestre-1', name_en: '1st semester', name_pt: '1.º semestre', start: '09-01', end: '01-31', active: true,
     blurb_en: 'September to January, for one semester in Lisbon.',
     blurb_pt: 'De setembro a janeiro, só para o 1.º semestre.' },
@@ -76,6 +76,8 @@ export interface DiscountRule {
   stayType: StayType | 'any';
   months: number[]; // calendar months 1-12 where the discount applies
   percent: number; // 0-100
+  /** Only for students, who prove it with an enrolment certificate before the contract. */
+  studentsOnly?: boolean;
 }
 
 export interface AdminFeeRule {
@@ -99,6 +101,8 @@ export interface PaymentPlan {
   months: number;
   tier: string;
   offers: string[];
+  /** A student-only discount was applied (needs proof of enrolment). */
+  studentDiscount: boolean;
   lines: PlanLine[];
   rentTotal: number;
   averageMonthly: number;
@@ -169,6 +173,8 @@ export function buildPaymentPlan(opts: {
   persons?: number;
   tiers?: StayTier[];
   offers?: StayOffer[];
+  /** The customer says they are a student (student-only discounts apply, subject to proof). */
+  student?: boolean;
   /** Offers this unit accepts (slugs). Undefined = all active offers. */
   allowedOffers?: string[];
   discounts?: DiscountRule[];
@@ -215,11 +221,13 @@ export function buildPaymentPlan(opts: {
   const tier = tierFor(monthsCharged, opts.tiers ?? DEFAULT_TIERS);
   const offers = offersMatching(start, end, opts.offers ?? DEFAULT_OFFERS, opts.allowedOffers);
   const applies = new Set(['any', tier.slug, ...offers.map((o) => o.slug)]);
-  const discounts = (opts.discounts ?? []).filter((r) => applies.has(r.stayType));
+  const discounts = (opts.discounts ?? []).filter((r) => applies.has(r.stayType) && (!r.studentsOnly || opts.student));
+  let studentDiscount = false;
   for (const l of lines) {
     const month1 = Number(l.from.slice(5, 7));
     const disc = discounts.filter((r) => r.months.includes(month1)).reduce((acc, r) => Math.max(acc, r.percent), 0);
     l.discountPercent = disc;
+    if (disc && discounts.some((r) => r.studentsOnly && r.months.includes(month1) && r.percent === disc)) studentDiscount = true;
     l.amount = round2(l.monthlyRent * l.fraction * (1 - disc / 100));
   }
   const rentTotal = round2(lines.reduce((a, l) => a + l.amount, 0));
@@ -232,6 +240,7 @@ export function buildPaymentPlan(opts: {
     months: round2(monthsCharged),
     tier: tier.slug,
     offers: offers.map((o) => o.slug),
+    studentDiscount,
     lines,
     rentTotal,
     averageMonthly: round2(rentTotal / monthsCharged),
@@ -258,4 +267,19 @@ export function nextFreeDate(blocks: { from: string; to: string }[], from: strin
     cur = new Date(d(b.to).getTime() + 86400000);
   }
   return cur <= limit ? iso(cur) : null;
+}
+
+/** Student-only discounts that a stay with these offers/tier could get (to offer the "I'm a student" option). */
+export function studentPerks(discounts: DiscountRule[], slugs: string[]): DiscountRule[] {
+  return discounts.filter((r) => r.studentsOnly && slugs.includes(r.stayType as string));
+}
+
+/** Short marketing line per offer for its student-only discount, e.g. "Students: July and August at 40% off". */
+export function offerPerkTexts(discounts: DiscountRule[], offers: StayOffer[], label: (percent: number, months: number[]) => string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const o of offers) {
+    const r = discounts.filter((d) => d.studentsOnly && d.stayType === o.slug).sort((a, b) => b.percent - a.percent)[0];
+    if (r) out[o.slug] = label(r.percent, r.months);
+  }
+  return out;
 }
