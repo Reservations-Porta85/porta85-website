@@ -110,7 +110,8 @@ async function main() {
           deposit: num(pr.deposit) ?? (l.depositMode === 'fixed' ? num(l.depositValue) : null),
           admin_fee: num(pr.fees?.admin) ?? num(l.adminFeeValue),
           cleaning_fee: num(l.cleaningFeeValue),
-          bills_cap: num(l.billsIncludedMaxValue),
+          // null = bills not included; 0 = included without a stated limit
+          bills_cap: r.paymentPlan?.bills?.included === false || l.billsIncluded === false ? null : num(r.paymentPlan?.bills?.monthlyCap) ?? num(l.billsIncludedMaxValue),
           min_stay_months: Math.max(1, num(r.leaseTerms?.minStay) ?? num(l.minStayPeriod) ?? 1),
           max_stay_months: num(l.maxStayPeriod),
           available_from: r.availableFrom ?? l.availableFrom ?? null,

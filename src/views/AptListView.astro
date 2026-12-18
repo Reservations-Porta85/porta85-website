@@ -1,0 +1,314 @@
+---
+import Apt from '../layouts/Apt.astro';
+import DateRange from '../components/DateRange.astro';
+import { apartmentUnits, todayISO, nextMoveIn, type Unit } from '../lib/data';
+import { aptConfig, aptDetailsAll, typologyOf, bedroomsOf, monthlyFrom } from '../lib/apartments';
+import { at, aptFaqs } from '../lib/apt-i18n';
+import { contractDates, isFree } from '../lib/pricing';
+import { eur, fmtDate, fromPrice } from '../lib/search';
+import { locale, type Lang } from '../lib/i18n';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const sp = Astro.url.searchParams;
+const today = todayISO();
+const base = lang === 'pt' ? '/pt/apartamentos' : '/apartments';
+const [all, details, cfg] = await Promise.all([apartmentUnits(), aptDetailsAll(), aptConfig()]);
+const loc = locale(lang);
+const money = (n: number) => eur(n, lang);
+const fdate = (d: string) => fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }, loc);
+
+const checkIn = sp.get('in') || '';
+const checkOut = sp.get('out') || '';
+const type = sp.get('type') || '';
+const beds = Number(sp.get('beds') || 0);
+const datesOk = Boolean(checkIn && checkOut && checkOut > checkIn);
+const filtered = Boolean(type || beds || datesOk);
+
+interface Card { u: Unit; title: string; area: string; typ: string; next: string | null; price: number; highlights: string[]; free: boolean }
+const cards: Card[] = all
+  .filter((u) => !details[u.id]?.hidden)
+  .map((u) => {
+    const d = details[u.id];
+    const typ = typologyOf(u, d);
+    const area = u.property?.neighbourhood ?? 'Lisboa';
+    const title = u.kind === 'studio'
+      ? (lang === 'pt' ? `Estúdio em ${area}` : `Studio in ${area}`)
+      : (lang === 'pt' ? `Apartamento ${typ} em ${area}` : `${bedroomsOf(typ)}-bedroom apartment in ${area}`);
+    const next = nextMoveIn(u, today);
+    let free = true;
+    if (datesOk) {
+      const c = contractDates(checkIn, checkOut, u.cycle);
+      free = isFree(u.blocks, c.start, c.end) && (!u.available_from || u.available_from <= checkIn);
+    }
+    const hl = ((lang === 'pt' ? d?.highlights_pt : d?.highlights_en) || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3);
+    return { u, title, area, typ, next, price: u.kind === 'studio' ? fromPrice(u, today) : monthlyFrom(u), highlights: hl, free };
+  })
+  .filter((c) => !type || (type === 'studio' ? c.u.kind === 'studio' : c.u.kind === 'apartment'))
+  .filter((c) => !beds || (beds >= 3 ? bedroomsOf(c.typ as any) >= 3 : bedroomsOf(c.typ as any) === beds))
+  .filter((c) => c.free)
+  // apartments first, then the soonest available, then with photos
+  .sort((a, b) => (a.u.kind === b.u.kind ? 0 : a.u.kind === 'apartment' ? -1 : 1) || (a.u.photos.length ? 0 : 1) - (b.u.photos.length ? 0 : 1) || (a.next ?? '9999').localeCompare(b.next ?? '9999'));
+
+const heroPhoto = all.find((u) => u.kind === 'apartment' && u.photos.length)?.photos[0] ?? all.find((u) => u.photos.length)?.photos[0] ?? null;
+const faqs = aptFaqs(lang, lang === 'pt' ? cfg.cancel_pt : cfg.cancel_en, cfg.pet_fee, money);
+const sent = sp.get('sent') === '1';
+const formError = sp.get('error');
+const profile = sp.get('profile') || 'private';
+const qsFor = (u: Unit) => (datesOk ? `?in=${checkIn}&out=${checkOut}` : '');
+---
+<Apt lang={lang} title={at(lang, 'meta_title')} image={heroPhoto ?? undefined}>
+  <section class="hero" style={heroPhoto ? `--hero:url('${heroPhoto}')` : ''}>
+    <div class="wrap hero-in">
+      <p class="hero-eyebrow">{at(lang, 'eyebrow')}</p>
+      <h1>{at(lang, 'h1a')}<br /><span class="it">{at(lang, 'h1b')}</span></h1>
+      <p class="hero-sub">{at(lang, 'hero_sub')}</p>
+      <form class="search" method="get" action={`${base}#list`}>
+        <div class="s-dates"><DateRange lang={lang} valueIn={checkIn} valueOut={checkOut} compact /></div>
+        <div class="field">
+          <label for="s-type">{at(lang, 's_type')}</label>
+          <select class="ainput" id="s-type" name="type">
+            <option value="">{at(lang, 's_all')}</option>
+            <option value="apartment" selected={type === 'apartment'}>{at(lang, 's_apts')}</option>
+            <option value="studio" selected={type === 'studio'}>{at(lang, 's_studios')}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="s-beds">{at(lang, 's_beds')}</label>
+          <select class="ainput" id="s-beds" name="beds">
+            <option value="">{at(lang, 's_any')}</option>
+            <option value="1" selected={beds === 1}>1</option>
+            <option value="2" selected={beds === 2}>2</option>
+            <option value="3" selected={beds === 3}>3+</option>
+          </select>
+        </div>
+        <button class="abtn abtn-dark s-btn" type="submit">{at(lang, 's_search')}</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="wrap stats-in">
+      <div><strong>9</strong><span>{at(lang, 'stat_years')}</span></div>
+      <div><strong>70+</strong><span>{at(lang, 'stat_homes')}</span></div>
+      <div><strong>{at(lang, 'stat_min_v')}</strong><span>{at(lang, 'stat_min')}</span></div>
+      <div><strong>0 €</strong><span>{at(lang, 'stat_team')}</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="list">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow-l">{at(lang, 'list_eyebrow')}</p>
+          <h2>{at(lang, 'list_h')} <span class="it">{at(lang, 'list_hi')}</span></h2>
+        </div>
+        <p class="count">{at(lang, 'list_count', { n: cards.length })}{filtered && <> · <a href={`${base}#list`}>{at(lang, 'list_clear')}</a></>}</p>
+      </div>
+      {cards.length === 0 && <p class="none">{at(lang, 'list_none')} <a href="#contact">{at(lang, 'nav_contact')} →</a></p>}
+      <div class="grid">
+        {cards.map((c, i) => (
+          <a class={`acard ${i >= 9 ? 'more' : ''}`} href={`${base}/${c.u.slug}${qsFor(c.u)}`}>
+            <div class="ac-img">
+              {c.u.photos[0] ? <img src={c.u.photos[0]} alt="" loading="lazy" /> : <div class="ph"><span>Porta 85</span></div>}
+              <span class="badge">{datesOk ? at(lang, 'card_free') : !c.next || c.next <= today ? at(lang, 'card_now') : at(lang, 'card_from', { d: fdate(c.next) })}</span>
+            </div>
+            <div class="ac-body">
+              <p class="ac-area">{c.u.kind === 'studio' ? at(lang, 'k_studio') : at(lang, 'k_apt')} · {c.typ}</p>
+              <h3>{c.title}</h3>
+              <p class="ac-specs">
+                {c.u.size_m2 ? `${c.u.size_m2} m² · ` : ''}{c.u.kind === 'apartment' ? `${bedroomsOf(c.typ as any)} ${bedroomsOf(c.typ as any) === 1 ? at(lang, 'bedroom') : at(lang, 'bedrooms')} · ` : ''}{at(lang, 'up_to', { n: c.u.capacity })}
+              </p>
+              {c.highlights.length > 0 && <p class="chips">{c.highlights.map((h) => <span>{h}</span>)}</p>}
+              <p class="ac-price"><strong>{money(c.price)}</strong> <span>{at(lang, 'card_month')}</span></p>
+            </div>
+          </a>
+        ))}
+      </div>
+      {cards.length > 9 && <div class="more-wrap"><button type="button" class="abtn abtn-line" id="show-more" onclick="document.getElementById('list').classList.add('all');this.remove()">{at(lang, 'show_more', { n: cards.length - 9 })}</button></div>}
+    </div>
+  </section>
+
+  <section class="sec why" id="why">
+    <div class="wrap why-in">
+      <div>
+        <p class="eyebrow-l">{at(lang, 'why_eyebrow')}</p>
+        <h2>{at(lang, 'why_h')}<br /><span class="it">{at(lang, 'why_hi')}</span></h2>
+      </div>
+      <ol class="points">
+        {(['w1', 'w2', 'w3', 'w4', 'w5'] as const).map((k, i) => (
+          <li><span class="num">{String(i + 1).padStart(2, '0')}</span><div><h3>{at(lang, `${k}_t` as any)}</h3><p>{at(lang, `${k}_d` as any)}</p></div></li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec who" id="who">
+    <div class="wrap">
+      <p class="eyebrow-l light">{at(lang, 'who_eyebrow')}</p>
+      <h2>{at(lang, 'who_h')}<br /><span class="it">{at(lang, 'who_hi')}</span></h2>
+      <div class="who-grid">
+        <div class="who-card"><span class="num">01</span><h3>{at(lang, 'who1_t')}</h3><p>{at(lang, 'who1_d')}</p><a class="who-link" href="#list">{at(lang, 'who1_cta')} →</a></div>
+        <div class="who-card"><span class="num">02</span><h3>{at(lang, 'who2_t')}</h3><p>{at(lang, 'who2_d')}</p><a class="who-link" href="?profile=company#contact">{at(lang, 'who2_cta')} →</a></div>
+        <div class="who-card"><span class="num">03</span><h3>{at(lang, 'who3_t')}</h3><p>{at(lang, 'who3_d')}</p><a class="who-link" href="?profile=partner#contact">{at(lang, 'who3_cta')} →</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec about">
+    <div class="wrap about-in">
+      <div>
+        <p class="eyebrow-l">{at(lang, 'about_eyebrow')}</p>
+        <h2>{at(lang, 'about_h')}<br /><span class="it">{at(lang, 'about_hi')}</span></h2>
+      </div>
+      <div class="about-text">
+        <p>{at(lang, 'about_p1')}</p>
+        <p>{at(lang, 'about_p2')}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec faq" id="faq">
+    <div class="wrap faq-in">
+      <div>
+        <p class="eyebrow-l">{at(lang, 'faq_eyebrow')}</p>
+        <h2>{at(lang, 'faq_h')}</h2>
+      </div>
+      <div class="faq-list">
+        {faqs.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec contact" id="contact">
+    <div class="wrap contact-in">
+      <div>
+        <p class="eyebrow-l light">{at(lang, 'contact_eyebrow')}</p>
+        <h2>{at(lang, 'contact_h')} <span class="it">{at(lang, 'contact_hi')}</span></h2>
+        <p class="contact-sub">{at(lang, 'contact_sub')}</p>
+      </div>
+      {sent ? <p class="sent" role="status">{at(lang, 'f_sent')}</p> : (
+        <form class="cform" method="post" action="/api/lead">
+          {formError && <p class="err" role="alert">{formError}</p>}
+          <input type="hidden" name="kind" value="contact" /><input type="hidden" name="segment" value="apartments" />
+          <input type="hidden" name="lang" value={lang} /><input type="hidden" name="return" value={base} />
+          <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" /></div>
+          <div class="row2">
+            <div class="field"><label for="c-name">{at(lang, 'f_name')}</label><input class="ainput" id="c-name" name="name" required autocomplete="name" /></div>
+            <div class="field"><label for="c-email">{at(lang, 'f_email')}</label><input class="ainput" id="c-email" name="email" type="email" required autocomplete="email" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="c-phone">{at(lang, 'f_phone')} <span class="opt">{at(lang, 'f_optional')}</span></label><input class="ainput" id="c-phone" name="whatsapp" type="tel" autocomplete="tel" /></div>
+            <div class="field"><label for="c-prof">{at(lang, 'f_profile')}</label>
+              <select class="ainput" id="c-prof" name="profile">
+                <option value="private" selected={profile === 'private'}>{at(lang, 'f_private')}</option>
+                <option value="company" selected={profile === 'company'}>{at(lang, 'f_company')}</option>
+                <option value="partner" selected={profile === 'partner'}>{at(lang, 'f_partner')}</option>
+              </select>
+            </div>
+          </div>
+          <div class="field"><label for="c-org">{at(lang, 'f_org')} <span class="opt">{at(lang, 'f_optional')}</span></label><input class="ainput" id="c-org" name="organisation" autocomplete="organization" /></div>
+          <div class="field"><label for="c-msg">{at(lang, 'f_message')}</label><textarea class="ainput" id="c-msg" name="message" rows="4" placeholder={at(lang, 'f_msg_ph')}></textarea></div>
+          <label class="consent"><input type="checkbox" name="consent" value="1" required /> <span>{at(lang, 'f_consent')} <a href={lang === 'pt' ? '/pt/legal/privacy' : '/legal/privacy'}>{at(lang, 'f_privacy')}</a>.</span></label>
+          <button class="abtn abtn-light" type="submit">{at(lang, 'f_send')}</button>
+          <p class="fine">{at(lang, 'f_reply')}</p>
+        </form>
+      )}
+    </div>
+  </section>
+</Apt>
+
+<style>
+  .hero { position: relative; min-height: 640px; display: flex; align-items: flex-end; color: #fff; background: linear-gradient(180deg, rgba(16,41,31,.25) 0%, rgba(16,41,31,.78) 100%), var(--hero, linear-gradient(135deg, #1C4A38, #10291F)); background-size: cover; background-position: center; }
+  .hero-in { padding: 120px 20px 56px; width: 100%; }
+  .hero-eyebrow { text-transform: uppercase; letter-spacing: .32em; font-size: .72rem; font-weight: 600; color: #DDEFE4; margin-bottom: 18px; }
+  .hero h1 { font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.02; font-weight: 600; margin-bottom: 18px; max-width: 14ch; }
+  .hero h1 .it { color: #CFE6D8; font-size: 1.08em; }
+  .hero-sub { max-width: 52ch; font-size: 1.1rem; font-weight: 300; color: #EEF4F0; margin-bottom: 34px; }
+  .search { display: grid; grid-template-columns: 1.6fr 1fr 1fr auto; gap: 14px; align-items: end; background: var(--creme); color: var(--tinta); border-radius: 18px; padding: 18px; max-width: 980px; box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  .s-btn { height: 48px; }
+  @media (max-width: 860px) { .search { grid-template-columns: 1fr 1fr; } .s-dates, .s-btn { grid-column: 1 / -1; } .hero { min-height: 0; } }
+  .stats { background: var(--floresta); color: #fff; }
+  .stats-in { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 30px 20px; }
+  .stats-in div { display: flex; flex-direction: column; gap: 2px; border-left: 1px solid rgba(255,255,255,.18); padding-left: 18px; }
+  .stats strong { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: 2.2rem; line-height: 1; color: #DDEFE4; }
+  .stats span { font-size: .78rem; text-transform: uppercase; letter-spacing: .18em; color: #B9CEC2; }
+  @media (max-width: 700px) { .stats-in { grid-template-columns: 1fr 1fr; } }
+  .sec { padding: 96px 0; }
+  .sec h2 { font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.08; margin-bottom: 0; }
+  .sec h2 .it { font-size: 1.08em; }
+  .sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 40px; flex-wrap: wrap; }
+  .count { color: var(--cinza); font-size: .9rem; }
+  .count a { color: var(--floresta-2); }
+  .none { background: #fff; border: 1px solid var(--fio); border-radius: 16px; padding: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .acard.more { display: none; }
+  #list.all .acard.more { display: flex; }
+  .more-wrap { text-align: center; margin-top: 40px; color: var(--floresta); }
+  .acard { text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+  .ac-img { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--creme-2); }
+  .ac-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+  .acard:hover .ac-img img { transform: scale(1.04); }
+  .ph { width: 100%; height: 100%; display: grid; place-items: center; background: linear-gradient(135deg, #E9E3D6, #DCD4C3); }
+  .ph span { font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: #A59A84; }
+  .badge { position: absolute; left: 12px; top: 12px; background: rgba(246,243,236,.94); color: var(--floresta); font-size: .72rem; font-weight: 600; letter-spacing: .04em; padding: 6px 11px; border-radius: 999px; }
+  .ac-body { padding: 16px 2px 0; }
+  .ac-area { text-transform: uppercase; letter-spacing: .2em; font-size: .68rem; font-weight: 600; color: var(--floresta-2); margin-bottom: 6px; }
+  .acard h3 { font-size: 1.2rem; font-weight: 600; margin-bottom: 6px; }
+  .ac-specs { color: var(--cinza); font-size: .9rem; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chips span { font-size: .75rem; border: 1px solid var(--fio); border-radius: 999px; padding: 3px 10px; color: var(--floresta-2); background: #fff; }
+  .ac-price { margin: 0; padding-top: 10px; border-top: 1px solid var(--fio); }
+  .ac-price strong { font-size: 1.15rem; font-weight: 600; }
+  .ac-price span { color: var(--cinza); font-size: .9rem; }
+  .why { background: var(--creme-2); }
+  .why-in { display: grid; grid-template-columns: 1fr 1.4fr; gap: 60px; align-items: start; }
+  .points { list-style: none; margin: 0; padding: 0; }
+  .points li { display: flex; gap: 22px; padding: 22px 0; border-top: 1px solid var(--fio); }
+  .points li:last-child { border-bottom: 1px solid var(--fio); }
+  .num { font-family: var(--serif); font-style: italic; font-size: 1.5rem; color: var(--salvia); min-width: 2ch; line-height: 1.1; }
+  .points h3 { font-size: 1.1rem; margin-bottom: 4px; }
+  .points p { margin: 0; color: var(--cinza); }
+  @media (max-width: 860px) { .why-in, .about-in, .faq-in, .contact-in { grid-template-columns: 1fr !important; gap: 28px !important; } }
+  .who { background: var(--floresta); color: #fff; }
+  .who h2 .it, .contact h2 .it { color: #CFE6D8; }
+  .eyebrow-l.light { color: #B9CEC2 !important; }
+  .who-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 44px; }
+  @media (max-width: 860px) { .who-grid { grid-template-columns: 1fr; } }
+  .who-card { border: 1px solid rgba(255,255,255,.16); border-radius: 18px; padding: 28px; display: flex; flex-direction: column; background: rgba(255,255,255,.03); }
+  .who-card .num { color: #8FB5A0; margin-bottom: 18px; }
+  .who-card h3 { font-size: 1.25rem; }
+  .who-card p { color: #CFDCD5; flex: 1; }
+  .who-link { color: #DDEFE4; font-weight: 600; text-decoration: none; border-top: 1px solid rgba(255,255,255,.16); padding-top: 16px; margin-top: 8px; }
+  .who-link:hover { color: #fff; }
+  .about-in { display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; }
+  .about-text p { font-size: 1.08rem; color: #34453D; }
+  .faq { background: #fff; }
+  .faq-in { display: grid; grid-template-columns: 1fr 1.6fr; gap: 60px; }
+  .faq-list details { border-top: 1px solid var(--fio); padding: 18px 0; }
+  .faq-list details:last-child { border-bottom: 1px solid var(--fio); }
+  .faq-list summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+  .faq-list summary::after { content: '+'; font-family: var(--serif); font-size: 1.5rem; line-height: 1; color: var(--floresta-2); }
+  .faq-list details[open] summary::after { content: '–'; }
+  .faq-list p { margin: 10px 0 0; color: var(--cinza); }
+  .contact { background: var(--tinta); color: #fff; }
+  .contact-in { display: grid; grid-template-columns: 1fr 1.2fr; gap: 60px; align-items: start; }
+  .contact-sub { color: #CFDCD5; margin-top: 18px; max-width: 40ch; }
+  .cform { display: grid; gap: 16px; }
+  .cform .field label { color: #B9CEC2; }
+  .cform .ainput { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.2); color: #fff; }
+  .cform .ainput::placeholder { color: #8FA79A; }
+  .cform select.ainput option { color: #10291F; }
+  .cform select.ainput { background-repeat: no-repeat; background-position: right 14px center; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23DDEFE4' fill='none' stroke-width='1.6'/%3E%3C/svg%3E"); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+  .opt { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: #CFDCD5; }
+  .consent a { color: #DDEFE4; }
+  .cform .abtn { justify-self: start; }
+  .fine { font-size: .8rem; color: #8FA79A; margin: 0; }
+  .sent { background: rgba(221,239,228,.1); border: 1px solid rgba(221,239,228,.3); border-radius: 14px; padding: 22px; }
+  .err { background: #FBE9E9; color: #B83232; border-radius: 10px; padding: 10px 14px; margin: 0; }
+  .hp { position: absolute; left: -9999px; }
+</style>

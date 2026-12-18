@@ -1,0 +1,77 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import { db, hasDb, saveOverrides } from '../../../lib/data';
+import { aptDetailsAll, saveAptDetails, TYPOLOGIES, typologyOf, type AptDetails } from '../../../lib/apartments';
+const id = decodeURIComponent(Astro.params.id!);
+const { data: r } = hasDb() ? await db().from('units').select('id,code,kind,vivin_kind,capacity,size_m2,base_rent,bills_cap,slug,published').eq('id', id).maybeSingle() : { data: null };
+if (!r) return Astro.redirect('/admin/apartments');
+const kind = r.kind ?? r.vivin_kind;
+let msg = '';
+if (Astro.request.method === 'POST') {
+  const f = await Astro.request.formData();
+  const s = (k: string) => String(f.get(k) ?? '').trim();
+  const b = (k: string) => f.get(k) === 'on';
+  const d: AptDetails = {
+    typology: (TYPOLOGIES as string[]).includes(s('typology')) ? (s('typology') as any) : undefined,
+    building: s('building') || undefined, floor: s('floor') || undefined,
+    beds_pt: s('beds_pt') || undefined, beds_en: s('beds_en') || undefined,
+    bathrooms: s('bathrooms') ? Number(s('bathrooms')) : undefined,
+    checkin: (['self', 'meet'].includes(s('checkin')) ? s('checkin') : undefined) as any,
+    laundry: (['in-unit', 'building', 'none'].includes(s('laundry')) ? s('laundry') : undefined) as any,
+    parking: (['included', 'extra', 'none'].includes(s('parking')) ? s('parking') : undefined) as any,
+    lift: b('lift'), registration: b('registration'), hidden: b('hidden'),
+    pets: s('pets') === 'no' ? 'no' : undefined,
+    highlights_pt: s('highlights_pt') || undefined, highlights_en: s('highlights_en') || undefined,
+    bills: (['included', 'excluded'].includes(s('bills')) ? s('bills') : '') as any,
+    bills_cap: s('bills_cap') ? Number(s('bills_cap')) : null,
+    photos_link: s('photos_link') || undefined,
+  };
+  const e1 = await saveAptDetails(id, d);
+  const m2 = Number(s('size_m2'));
+  const e2 = s('size_m2') && m2 > 0 ? await saveOverrides({ [id]: { size_m2: m2 } }) : null;
+  msg = e1 || e2 ? `Erro ao gravar: ${(e1 || e2)!.message}` : 'Ficha gravada.';
+}
+const d: AptDetails = (await aptDetailsAll())[id] ?? {};
+const typ = typologyOf({ kind, capacity: r.capacity } as any, d);
+const opt = (v: string | undefined, val: string) => v === val;
+const vivinBills = r.bills_cap == null ? 'não incluídas' : Number(r.bills_cap) > 0 ? `incluídas até ${r.bills_cap} €` : 'incluídas';
+---
+<Admin title={`Ficha · ${r.code ?? r.id}`}>
+  <p><a href="/admin/apartments">← Apartamentos</a></p>
+  {msg && <p class={msg.startsWith('Erro') ? 'alert alert-err' : 'alert alert-ok'}>{msg}</p>}
+  <p class="small muted">{kind === 'studio' ? 'Estúdio' : 'Apartamento'} · renda {r.base_rent} € (Vivin) · {r.capacity} pessoas (Vivin). Títulos, descrições e fotos editam-se na <a href={`/admin/units/${encodeURIComponent(id)}`}>página da unidade</a>.{r.published && <> · <a target="_blank" href={`/pt/apartamentos/${r.slug ?? r.id}`}>Ver no site ↗</a></>}</p>
+  <form method="post" class="panel" style="max-width:900px;display:grid;gap:14px">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+      <label>Tipologia<select name="typology">{TYPOLOGIES.map((t) => <option value={t} selected={t === typ}>{t}</option>)}</select></label>
+      <label>Área (m²)<input type="number" name="size_m2" min="1" value={r.size_m2 ?? ''} /></label>
+      <label>Andar<input name="floor" value={d.floor ?? ''} placeholder="ex.: 22.º" /></label>
+      <label>Casas de banho<input type="number" name="bathrooms" min="0" value={d.bathrooms ?? ''} /></label>
+    </div>
+    <label>Edifício (nome)<input name="building" value={d.building ?? ''} placeholder="ex.: Panoramic" /></label>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Camas (PT)<input name="beds_pt" value={d.beds_pt ?? ''} placeholder="ex.: cama queen (160×200)" /></label>
+      <label>Camas (EN)<input name="beds_en" value={d.beds_en ?? ''} placeholder="e.g. queen bed (160×200)" /></label>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+      <label>Lavandaria<select name="laundry"><option value="">—</option><option value="in-unit" selected={opt(d.laundry, 'in-unit')}>Máquina no apartamento</option><option value="building" selected={opt(d.laundry, 'building')}>No prédio</option><option value="none" selected={opt(d.laundry, 'none')}>Não tem</option></select></label>
+      <label>Estacionamento<select name="parking"><option value="">—</option><option value="included" selected={opt(d.parking, 'included')}>Incluído</option><option value="extra" selected={opt(d.parking, 'extra')}>Com custo extra</option><option value="none" selected={opt(d.parking, 'none')}>Não incluído</option></select></label>
+      <label>Check-in<select name="checkin"><option value="">—</option><option value="self" selected={opt(d.checkin, 'self')}>Self check-in</option><option value="meet" selected={opt(d.checkin, 'meet')}>Presencial</option></select></label>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Contas<select name="bills"><option value="">Como no Vivin ({vivinBills})</option><option value="included" selected={opt(d.bills, 'included')}>Incluídas</option><option value="excluded" selected={opt(d.bills, 'excluded')}>Não incluídas</option></select></label>
+      <label>Limite das contas (€/mês, se incluídas)<input type="number" name="bills_cap" min="0" value={d.bills_cap ?? ''} placeholder="vazio = sem limite" /></label>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <label>Destaques (PT) <span class="small muted">separados por vírgulas</span><input name="highlights_pt" value={d.highlights_pt ?? ''} placeholder="Vista rio, Porteiro 24h" /></label>
+      <label>Destaques (EN)<input name="highlights_en" value={d.highlights_en ?? ''} placeholder="River view, 24-hour doorman" /></label>
+    </div>
+    <label>Link das fotos (para propostas)<input name="photos_link" value={d.photos_link ?? ''} placeholder="https://drive.google.com/…" /></label>
+    <div style="display:flex;gap:22px;flex-wrap:wrap">
+      <label class="check"><input type="checkbox" name="lift" checked={d.lift} /> <span>Elevador</span></label>
+      <label class="check"><input type="checkbox" name="registration" checked={d.registration} /> <span>Registo de residência possível</span></label>
+      {kind !== 'studio' && <label class="check"><input type="checkbox" name="pets" value="no" checked={d.pets === 'no'} /> <span>Não aceita animais (por defeito: mediante pedido)</span></label>}
+      <label class="check"><input type="checkbox" name="hidden" checked={d.hidden} /> <span>Esconder da página de apartamentos</span></label>
+    </div>
+    <div><button class="btn btn-primary" type="submit">Gravar ficha</button></div>
+  </form>
+</Admin>

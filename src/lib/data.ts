@@ -36,6 +36,8 @@ export interface Unit {
   extra_per_tenant: number | null;
   deposit: number | null;
   min_stay_months: number | null;
+  /** Monthly utilities included up to this amount; 0 = included, no stated limit; null = not included / unknown. */
+  bills_cap?: number | null;
   available_from: string | null;
   blocks: { from: string; to: string }[];
   property?: Property;
@@ -134,13 +136,23 @@ function demoData() {
       deposit: null, min_stay_months: 1, available_from: u.available_from, blocks: u.blocks, property: p,
     } as Unit;
   });
+  // demo only: three whole apartments, to preview the apartments pages without a database
+  const demoApts = [
+    { id: 'JII57_21F_A', street: 'Av. Dom João II', hood: 'Parque das Nações', rent: 2750, cap: 2, m2: 65, lat: 38.768, lng: -9.094, from: '2027-03-31' },
+    { id: 'IGL12_A1E_A', street: 'Rua Madalena Iglésias', hood: 'Marvila', rent: 2200, cap: 2, m2: 58, lat: 38.748, lng: -9.101, from: null },
+    { id: 'VIE26_4A_A', street: 'Rua Padre António Vieira', hood: 'Campolide', rent: 3500, cap: 6, m2: 120, lat: 38.733, lng: -9.163, from: null },
+  ];
+  for (const a of demoApts) {
+    const p: Property = { id: a.id.replace(/_A$/, ''), name: a.street, address: a.street, neighbourhood: a.hood, building_slug: slugify(a.id), building_name: a.street, rooms_count: null, bathrooms_count: null, has_living_room: true, has_elevator: true, description: '', photos: [], lat: a.lat, lng: a.lng, address_public: a.street };
+    units.push({ id: a.id, code: a.id, admin_fee: 0, property_id: p.id, kind: 'apartment', slug: slugify(`apartment-${a.id}`), title: `Apartment · ${a.hood}`, description: 'Bright apartment, fully furnished and equipped, ready to move in.', capacity: a.cap, size_m2: a.m2, private_bathroom: true, balcony: null, bed_type: null, light_view: null, cycle: 'daily', offers: null, photos: [], rent_type: 'fixed', base_rent: a.rent, rent_by_month: null, extra_per_tenant: 0, deposit: a.rent, min_stay_months: 1, bills_cap: 200, available_from: a.from, blocks: a.from ? [{ from: '2026-01-01', to: a.from }] : [], property: p } as Unit);
+  }
   return { properties, units };
 }
 
 // ---------------- public API ----------------
 // Only the columns the website uses (never vivin_raw: it is large and parsing it on every request
 // costs more CPU time than Cloudflare's free plan allows).
-const UNIT_COLS = 'id,code,property_id,kind,vivin_kind,slug,title_en,title_pt,vivin_title,description_en,description_pt,capacity,size_m2,private_bathroom,balcony,bed_type,light_view,cycle,stay_types,published,featured,photos,vivin_photos,rent_type,base_rent,rent_by_month,extra_per_tenant,deposit,admin_fee,min_stay_months,available_from,blocks,couples_allowed';
+const UNIT_COLS = 'id,code,property_id,kind,vivin_kind,slug,title_en,title_pt,vivin_title,description_en,description_pt,capacity,size_m2,private_bathroom,balcony,bed_type,light_view,cycle,stay_types,published,featured,photos,vivin_photos,rent_type,base_rent,rent_by_month,extra_per_tenant,deposit,admin_fee,min_stay_months,available_from,blocks,couples_allowed,bills_cap';
 const PROP_COLS = 'id,code,name,address,neighbourhood,rooms_count,bathrooms_count,has_living_room,description_en,description_pt,vivin_description,photos,vivin_photos';
 
 // Short in-memory cache per Worker instance: the catalogue changes at most every sync (30 min) or on a
@@ -183,6 +195,15 @@ async function loadUnits(): Promise<Unit[]> {
     if (u.property) u.property.address_public = publicStreet(u.property.address);
     return u;
   });
+}
+
+/** Units for the rooms website: rooms and studios (whole apartments have their own pages). */
+export async function roomUnits(): Promise<Unit[]> {
+  return (await listUnits()).filter((u) => u.kind !== 'apartment');
+}
+/** Units for the apartments pages: whole apartments and studios. */
+export async function apartmentUnits(): Promise<Unit[]> {
+  return (await listUnits()).filter((u) => u.kind === 'apartment' || u.kind === 'studio');
 }
 
 export async function getUnit(slug: string): Promise<Unit | null> {
@@ -330,7 +351,7 @@ function mapUnitRow(r: any): Unit {
     light_view: r.light_view, cycle: r.cycle, offers: acceptedOffers(r.stay_types), featured: Boolean(r.featured),
     photos: (r.photos?.length ? r.photos : r.vivin_photos) ?? [], rent_type: r.rent_type, base_rent: Number(r.base_rent ?? 0),
     rent_by_month: r.rent_by_month, extra_per_tenant: r.extra_per_tenant, deposit: r.deposit,
-    min_stay_months: Math.max(1, r.min_stay_months ?? 1), available_from: r.available_from, blocks: r.blocks ?? [], property,
+    min_stay_months: Math.max(1, r.min_stay_months ?? 1), bills_cap: r.bills_cap == null ? null : Number(r.bills_cap), available_from: r.available_from, blocks: r.blocks ?? [], property,
   };
 }
 

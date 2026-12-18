@@ -13,6 +13,9 @@ export function altPath(url: URL, to: Lang) {
   const enOf = Object.entries(TRANSLATED).find(([, ptp]) => ptp === p)?.[0];
   if (to === 'pt' && TRANSLATED[p]) p = TRANSLATED[p];
   if (to === 'en' && enOf) p = enOf;
+  // translated prefixes: /apartments/<slug> ↔ /apartamentos/<slug>
+  if (to === 'pt') p = p.replace(/^\/apartments(?=\/|$)/, '/apartamentos');
+  if (to === 'en') p = p.replace(/^\/apartamentos(?=\/|$)/, '/apartments');
   return lp(to, p) + url.search;
 }
 export const langOf = (url: URL): Lang => (url.pathname === '/pt' || url.pathname.startsWith('/pt/') ? 'pt' : 'en');

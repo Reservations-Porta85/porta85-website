@@ -1,0 +1,265 @@
+---
+import Apt from '../layouts/Apt.astro';
+import DateRange from '../components/DateRange.astro';
+import MapView from '../components/MapView.astro';
+import Lightbox from '../components/Lightbox.astro';
+import { todayISO, nextMoveIn, type Unit } from '../lib/data';
+import { aptConfig, aptDetailsAll, typologyOf, bedroomsOf, billsOf, petsOf, quote, monthlyFrom, CLEANING_FREQS, type CleaningFreq } from '../lib/apartments';
+import { at, type AKey } from '../lib/apt-i18n';
+import { contractDates, isFree } from '../lib/pricing';
+import { eur, fmtDate, fromPrice } from '../lib/search';
+import { locale, type Lang } from '../lib/i18n';
+interface Props { lang: Lang; u: Unit }
+const { lang, u } = Astro.props;
+const sp = Astro.url.searchParams;
+const today = todayISO();
+const base = lang === 'pt' ? '/pt/apartamentos' : '/apartments';
+const loc = locale(lang);
+const money = (n: number) => eur(n, lang);
+const fdate = (d: string) => fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric' }, loc);
+const [details, cfg] = await Promise.all([aptDetailsAll(), aptConfig()]);
+const d = details[u.id];
+const typ = typologyOf(u, d);
+const nBeds = bedroomsOf(typ);
+const area = u.property?.neighbourhood ?? 'Lisboa';
+const isStudio = u.kind === 'studio';
+const title = isStudio ? (lang === 'pt' ? `Estúdio em ${area}` : `Studio in ${area}`) : (lang === 'pt' ? `Apartamento ${typ} em ${area}` : `${nBeds}-bedroom apartment in ${area}`);
+const description = (lang === 'pt' ? u.description_pt || u.description : u.description || u.description_pt) || '';
+const highlights = ((lang === 'pt' ? d?.highlights_pt : d?.highlights_en) || '').split(',').map((x) => x.trim()).filter(Boolean);
+const photos = u.photos.length ? u.photos : (u.property?.photos ?? []);
+const next = nextMoveIn(u, today);
+
+const checkIn = sp.get('in') || '';
+const checkOut = sp.get('out') || '';
+const freqRaw = sp.get('cleaning') as CleaningFreq;
+const freq: CleaningFreq = CLEANING_FREQS.includes(freqRaw) ? freqRaw : 'none';
+const cleanPrice = cfg.cleaning[typ] ?? 0;
+const sent = sp.get('sent') === '1';
+const formError = sp.get('error');
+const minMonths = Math.max(1, u.min_stay_months ?? 1);
+
+let q: Awaited<ReturnType<typeof quote>> | null = null;
+let problem = '';
+if (checkIn && checkOut) {
+  if (checkOut <= checkIn) problem = at(lang, 'b_pick');
+  else {
+    const c = contractDates(checkIn, checkOut, u.cycle);
+    const days = (Date.parse(checkOut) - Date.parse(checkIn)) / 86400000;
+    if (days < minMonths * 28) problem = at(lang, 'b_min', { n: minMonths === 1 ? at(lang, 'month1') : at(lang, 'months', { n: minMonths }) });
+    else if (!isFree(u.blocks, c.start, c.end) || (u.available_from && u.available_from > checkIn)) problem = at(lang, 'b_taken') + (next ? ' ' + at(lang, 'b_next', { d: fdate(next) }) : '');
+    else q = await quote(u, d, checkIn, checkOut, freq);
+  }
+}
+const price = isStudio ? fromPrice(u, today) : monthlyFrom(u);
+const bills = billsOf(u, d);
+const pets = petsOf(u, d);
+
+const specs: [string, string][] = [
+  [at(lang, 'spec_area'), area + (u.property?.address_public ? ` · ${u.property.address_public}` : '')],
+  [at(lang, 'spec_type'), `${isStudio ? at(lang, 'kind_studio') : at(lang, 'kind_apartment')} ${typ}`],
+  ...(u.size_m2 ? [[at(lang, 'spec_size'), `${u.size_m2} m²`] as [string, string]] : []),
+  ...((lang === 'pt' ? d?.beds_pt : d?.beds_en) ? [[at(lang, 'spec_beds'), `${nBeds ? `${nBeds} ${nBeds === 1 ? at(lang, 'bedroom') : at(lang, 'bedrooms')} · ` : ''}${lang === 'pt' ? d?.beds_pt : d?.beds_en}`] as [string, string]] : []),
+  [at(lang, 'spec_people'), at(lang, 'up_to', { n: u.capacity })],
+  ...(d?.floor ? [[at(lang, 'spec_floor'), `${d.floor}${d.lift ? ` · ${at(lang, 'spec_lift')}` : ''}`] as [string, string]] : []),
+  [at(lang, 'spec_kitchen'), at(lang, 'spec_kitchen_v')],
+  ...(d?.laundry ? [[at(lang, 'spec_laundry'), at(lang, (d.laundry === 'in-unit' ? 'laundry_in' : d.laundry === 'building' ? 'laundry_building' : 'laundry_none') as AKey)] as [string, string]] : []),
+  [at(lang, 'spec_bills'), bills.kind === 'excluded' ? at(lang, 'bills_excluded') : bills.kind === 'cap' ? at(lang, 'bills_cap', { v: money(bills.cap!) }) : at(lang, 'bills_included')],
+  ...(d?.parking ? [[at(lang, 'spec_parking'), at(lang, (`parking_${d.parking}`) as AKey)] as [string, string]] : []),
+  ...(d?.checkin ? [[at(lang, 'spec_checkin'), at(lang, d.checkin === 'self' ? 'checkin_self' : 'checkin_meet')] as [string, string]] : []),
+  ...(d?.registration ? [[at(lang, 'spec_reg'), at(lang, 'yes')] as [string, string]] : []),
+  [at(lang, 'spec_pets'), at(lang, pets === 'no' ? 'pets_no' : 'pets_request')],
+  [at(lang, 'spec_min'), minMonths === 1 ? at(lang, 'month1') : at(lang, 'months', { n: minMonths })],
+];
+const point = u.property?.lat != null && u.property?.lng != null ? [{ lat: u.property.lat!, lng: u.property.lng! }] : [];
+const freqLabel = (f: CleaningFreq) => at(lang, (`cl_${f}`) as AKey);
+const hidden = { unit: u.id, in: checkIn, out: checkOut, cleaning: freq };
+---
+<Apt lang={lang} title={title} description={description.slice(0, 160) || undefined} image={photos[0]}>
+  <div class="wrap top">
+    <a class="back" href={`${base}#list`}>← {at(lang, 'back')}</a>
+  </div>
+
+  <section class="wrap gallery">
+    {photos.length === 0 ? <div class="g-empty"><span>{at(lang, 'no_photos')}</span></div> : (
+      <div class={`g g${Math.min(photos.length, 5)}`}>
+        {photos.slice(0, 5).map((p, i) => (
+          <button type="button" class={`g-item ${i === 0 ? 'g-main' : ''}`} data-lb-index={i} aria-label={`${i + 1}`}><img src={p} alt="" loading={i === 0 ? 'eager' : 'lazy'} /></button>
+        ))}
+        {photos.length > 5 && <button type="button" class="g-all" data-lb-index="0">{at(lang, 'photos_all', { n: photos.length })}</button>}
+      </div>
+    )}
+  </section>
+
+  <div class="wrap layout">
+    <article class="main">
+      <p class="kicker">{isStudio ? at(lang, 'kind_studio') : at(lang, 'kind_apartment')} · {typ}{d?.building ? ` · ${d.building}` : ''}</p>
+      <h1>{title}</h1>
+      <p class="sub">{[u.size_m2 ? `${u.size_m2} m²` : null, !isStudio ? `${nBeds} ${nBeds === 1 ? at(lang, 'bedroom') : at(lang, 'bedrooms')}` : null, at(lang, 'up_to', { n: u.capacity })].filter(Boolean).join(' · ')}</p>
+      {highlights.length > 0 && <p class="chips">{highlights.map((h) => <span>{h}</span>)}</p>}
+      {description && (<><h2 class="h2">{at(lang, 'about_apt')}</h2><div class="desc">{description.split(/\n{2,}/).map((p) => <p>{p}</p>)}</div></>)}
+      <h2 class="h2">{lang === 'pt' ? 'Ficha' : 'Details'}</h2>
+      <dl class="specs">
+        {specs.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+      </dl>
+      {point.length > 0 && (
+        <>
+          <h2 class="h2">{at(lang, 'where')}</h2>
+          <MapView id="amap" points={point} mode="area" lang={lang} height={320} />
+          <p class="note">{at(lang, 'where_note')}</p>
+        </>
+      )}
+    </article>
+
+    <aside class="side" id="book">
+      <div class="bcard">
+        <p class="bprice">{isStudio && <span class="from">{at(lang, 'b_from')} </span>}<strong>{money(price)}</strong> <span>{at(lang, 'b_price')}</span></p>
+        <p class="bavail">{!next || next <= today ? at(lang, 'card_now') : at(lang, 'card_from', { d: fdate(next) })}</p>
+        <form method="get" action="#book" class="bform">
+          <label class="fl">{at(lang, 'b_dates')}</label>
+          <DateRange lang={lang} valueIn={checkIn} valueOut={checkOut} blocks={u.blocks} minDate={next && next > today ? next : today} />
+          <label class="fl" for="b-clean">{at(lang, 'b_cleaning')} <span class="per">· {at(lang, 'cl_per', { v: money(cleanPrice) })}</span></label>
+          <select class="ainput" id="b-clean" name="cleaning">
+            {CLEANING_FREQS.map((f) => <option value={f} selected={f === freq}>{freqLabel(f)}</option>)}
+          </select>
+          <button class="abtn abtn-dark full" type="submit">{at(lang, 'b_see')}</button>
+        </form>
+        {problem && <p class="problem" role="alert">{problem}</p>}
+        {q && (
+          <div class="quote">
+            <p class="qdates">{fdate(checkIn)} → {fdate(checkOut)}</p>
+            <dl>
+              <div><dt>{at(lang, 'b_rent', { n: lang === 'pt' ? `${String(q.plan.months).replace('.', ',')} meses` : `${q.plan.months} months` })}</dt><dd>{money(q.plan.rentTotal)}</dd></div>
+              {q.cleaning.services > 0 && <div><dt>{at(lang, 'b_clean_line', { n: q.cleaning.services, v: money(q.cleaning.price) })}</dt><dd>{money(q.cleaning.total)}</dd></div>}
+              <div class="tot"><dt>{at(lang, 'b_total')}</dt><dd>{money(q.stayTotal)}</dd></div>
+              <div><dt>{at(lang, 'b_avg')}</dt><dd>{money(q.monthlyAverage)}</dd></div>
+              <div class="sep"><dt>{at(lang, 'b_deposit')}</dt><dd>{money(q.plan.deposit)}</dd></div>
+              {q.plan.adminFee > 0 && <div><dt>{at(lang, 'b_admin')}</dt><dd>{money(q.plan.adminFee)}</dd></div>}
+            </dl>
+            <p class="fine">{at(lang, 'b_note')}</p>
+          </div>
+        )}
+        {!q && !problem && <p class="fine">{at(lang, 'b_pick')}</p>}
+        <details class="cancel"><summary>{at(lang, 'b_cancel')}</summary><p>{lang === 'pt' ? cfg.cancel_pt : cfg.cancel_en}</p></details>
+      </div>
+
+      {q && (
+        <div class="bcard req">
+          <h2 class="h3">{at(lang, 'b_request')}</h2>
+          {sent ? <p class="sent" role="status">{at(lang, 'f_sent')}</p> : (
+            <form method="post" action="/api/lead" class="rform">
+              {formError && <p class="problem" role="alert">{formError}</p>}
+              <input type="hidden" name="kind" value="booking" /><input type="hidden" name="segment" value="apartments" />
+              <input type="hidden" name="lang" value={lang} /><input type="hidden" name="return" value={`${base}/${u.slug}`} />
+              {Object.entries(hidden).map(([k, v]) => <input type="hidden" name={k} value={v} />)}
+              <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off" /></div>
+              <div class="field"><label for="r-name">{at(lang, 'f_name')}</label><input class="ainput" id="r-name" name="name" required autocomplete="name" /></div>
+              <div class="field"><label for="r-email">{at(lang, 'f_email')}</label><input class="ainput" id="r-email" name="email" type="email" required autocomplete="email" /></div>
+              <div class="field"><label for="r-phone">{at(lang, 'f_phone')} <span class="opt">{at(lang, 'f_optional')}</span></label><input class="ainput" id="r-phone" name="whatsapp" type="tel" autocomplete="tel" /></div>
+              <div class="field"><label for="r-prof">{at(lang, 'f_profile')}</label>
+                <select class="ainput" id="r-prof" name="profile">
+                  <option value="private">{at(lang, 'f_private')}</option>
+                  <option value="company">{at(lang, 'f_company')}</option>
+                  <option value="partner">{at(lang, 'f_partner')}</option>
+                </select>
+              </div>
+              <div class="field org"><label for="r-org">{at(lang, 'f_org')}</label><input class="ainput" id="r-org" name="organisation" autocomplete="organization" /></div>
+              {pets === 'request' && (
+                <div class="pet">
+                  <label class="check"><input type="checkbox" name="pet" value="1" /> <span>{at(lang, 'f_pet')}</span></label>
+                  <div class="field pet-more"><label for="r-pet">{at(lang, 'f_pet_what')}</label><input class="ainput" id="r-pet" name="pet_info" maxlength="200" /></div>
+                </div>
+              )}
+              <div class="field"><label for="r-msg">{lang === 'pt' ? 'Mensagem' : 'Message'} <span class="opt">{at(lang, 'f_optional')}</span></label><textarea class="ainput" id="r-msg" name="message" rows="3"></textarea></div>
+              <label class="check small"><input type="checkbox" name="consent" value="1" required /> <span>{at(lang, 'f_consent')} <a href={lang === 'pt' ? '/pt/legal/privacy' : '/legal/privacy'}>{at(lang, 'f_privacy')}</a>.</span></label>
+              <button class="abtn abtn-dark full" type="submit">{at(lang, 'f_send')}</button>
+              <p class="fine center">{at(lang, 'f_reply')}</p>
+            </form>
+          )}
+        </div>
+      )}
+      <button type="button" class="share" id="share" data-copied={at(lang, 'copied')}>↗ {at(lang, 'share')}</button>
+    </aside>
+  </div>
+  <Lightbox photos={photos} title={title} lang={lang} />
+</Apt>
+<script>
+  const b = document.getElementById('share');
+  b?.addEventListener('click', async () => {
+    const url = location.origin + location.pathname;
+    try { if (navigator.share) { await navigator.share({ url, title: document.title }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(url); b.textContent = '✓ ' + (b.dataset.copied ?? ''); } catch {}
+  });
+</script>
+<style>
+  .top { padding-top: 22px; }
+  .back { font-size: .88rem; color: var(--floresta-2); text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+  .gallery { margin-top: 16px; }
+  .g { display: grid; gap: 10px; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 230px 230px; position: relative; border-radius: 18px; overflow: hidden; }
+  .g1 { grid-template-columns: 1fr; grid-template-rows: 470px; }
+  .g2 { grid-template-columns: 2fr 1fr; grid-template-rows: 470px; }
+  .g3, .g4 { grid-template-columns: 2fr 1fr; }
+  .g-item { border: 0; padding: 0; cursor: zoom-in; background: var(--creme-2); overflow: hidden; }
+  .g-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+  .g-item:hover img { transform: scale(1.03); }
+  .g-main { grid-row: 1 / -1; }
+  .g4 .g-item:nth-child(4) { display: none; }
+  .g-all { position: absolute; right: 16px; bottom: 16px; background: var(--creme); color: var(--floresta); border: 0; border-radius: 999px; padding: 9px 16px; font: inherit; font-weight: 600; font-size: .85rem; cursor: pointer; }
+  .g-empty { height: 300px; border-radius: 18px; display: grid; place-items: center; background: linear-gradient(135deg, #E9E3D6, #DCD4C3); font-family: var(--serif); font-style: italic; font-size: 1.6rem; color: #A59A84; }
+  @media (max-width: 760px) { .g { grid-template-columns: 1fr 1fr !important; grid-template-rows: 260px 120px !important; } .g-main { grid-column: 1 / -1; grid-row: auto; } .g-item:nth-child(n+4) { display: none; } }
+  .layout { display: grid; grid-template-columns: 1fr 400px; gap: 56px; padding-top: 40px; padding-bottom: 96px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  .kicker { text-transform: uppercase; letter-spacing: .24em; font-size: .72rem; font-weight: 600; color: var(--floresta-2); margin-bottom: 10px; }
+  .main h1 { font-size: clamp(1.9rem, 4vw, 2.8rem); margin-bottom: 8px; }
+  .sub { color: var(--cinza); font-size: 1.05rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; }
+  .chips span { font-size: .8rem; border: 1px solid var(--fio); border-radius: 999px; padding: 5px 12px; color: var(--floresta-2); background: #fff; }
+  .h2 { font-size: 1.35rem; margin: 44px 0 16px; padding-top: 28px; border-top: 1px solid var(--fio); }
+  .desc p { color: #34453D; }
+  .specs { margin: 0; }
+  .specs div { display: grid; grid-template-columns: 200px 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--fio); }
+  .specs div:first-child { border-top: 1px solid var(--fio); }
+  .specs dt { text-transform: uppercase; letter-spacing: .18em; font-size: .7rem; font-weight: 600; color: var(--floresta-2); padding-top: 3px; }
+  .specs dd { margin: 0; }
+  @media (max-width: 560px) { .specs div { grid-template-columns: 1fr; gap: 2px; } }
+  .note { font-size: .85rem; color: var(--cinza); margin-top: 10px; }
+  .side { position: sticky; top: 96px; display: grid; gap: 16px; }
+  @media (max-width: 980px) { .side { position: static; } }
+  .bcard { background: #fff; border: 1px solid var(--fio); border-radius: 18px; padding: 24px; box-shadow: 0 14px 40px rgba(16,41,31,.07); }
+  .bprice { margin: 0; }
+  .bprice strong { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; }
+  .bprice span { color: var(--cinza); }
+  .bprice .from { font-size: .9rem; }
+  .bavail { font-size: .85rem; color: var(--floresta-2); margin: 4px 0 18px; }
+  .bform { display: grid; gap: 8px; }
+  .bform .fl { margin-top: 6px; }
+  .per { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .full { width: 100%; margin-top: 10px; }
+  .problem { background: #FBF1E4; color: #7A4B12; border-radius: 10px; padding: 10px 12px; font-size: .9rem; margin: 14px 0 0; }
+  .quote { margin-top: 18px; border-top: 1px solid var(--fio); padding-top: 14px; }
+  .qdates { font-size: .85rem; color: var(--cinza); margin-bottom: 8px; }
+  .quote dl { margin: 0; }
+  .quote dl div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: .93rem; }
+  .quote dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .quote .tot { border-top: 1px solid var(--tinta); margin-top: 6px; padding-top: 10px; font-weight: 700; font-size: 1.02rem; }
+  .quote .sep { border-top: 1px dashed var(--fio); margin-top: 6px; padding-top: 10px; color: var(--cinza); }
+  .fine { font-size: .8rem; color: var(--cinza); margin: 10px 0 0; }
+  .center { text-align: center; }
+  .cancel { margin-top: 14px; border-top: 1px solid var(--fio); padding-top: 12px; font-size: .88rem; }
+  .cancel summary { cursor: pointer; font-weight: 600; color: var(--floresta-2); }
+  .cancel p { margin: 8px 0 0; color: var(--cinza); }
+  .req .h3 { font-size: 1.2rem; margin-bottom: 14px; }
+  .rform { display: grid; gap: 12px; }
+  .opt { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .org { display: none; }
+  .rform:has(#r-prof option[value="company"]:checked) .org, .rform:has(#r-prof option[value="partner"]:checked) .org { display: block; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+  .check.small { font-size: .8rem; color: var(--cinza); }
+  .check input { margin-top: 3px; accent-color: var(--floresta); }
+  .pet-more { display: none; margin-top: 10px; }
+  .pet:has(input[name="pet"]:checked) .pet-more { display: block; }
+  .sent { background: var(--menta); border-radius: 12px; padding: 16px; margin: 0; }
+  .share { justify-self: center; background: none; border: 0; color: var(--floresta-2); font: inherit; font-weight: 600; cursor: pointer; padding: 8px; }
+  .share:hover { text-decoration: underline; }
+  .hp { position: absolute; left: -9999px; }
+</style>

@@ -3,5 +3,6 @@ import UnitView from '../../views/UnitView.astro';
 import { getUnit } from '../../lib/data';
 const u = await getUnit(Astro.params.slug!);
 if (!u) return Astro.redirect('/rooms', 302);
+if (u.kind === 'apartment') return Astro.redirect(`/apartments/${u.slug}`, 301);
 ---
 <UnitView lang="en" u={u} />

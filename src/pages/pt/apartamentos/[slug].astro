@@ -1,0 +1,7 @@
+---
+import AptUnitView from '../../../views/AptUnitView.astro';
+import { apartmentUnits } from '../../../lib/data';
+const u = (await apartmentUnits()).find((x) => x.slug === Astro.params.slug || x.id === Astro.params.slug);
+if (!u) return Astro.redirect('/pt/apartamentos', 302);
+---
+<AptUnitView lang="pt" u={u} />

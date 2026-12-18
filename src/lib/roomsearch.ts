@@ -1,5 +1,5 @@
 // Search of the rooms page, shared by the page and by the map data endpoint (/api/map).
-import { listUnits, stayConfig, todayISO, pricingRules } from './data';
+import { roomUnits, listUnits, stayConfig, todayISO, pricingRules } from './data';
 import { nextOffer } from './pricing';
 import { search, fmtDate, eur } from './search';
 import { groupByHouse, houseName, roomNumber, type HouseGroup } from './houses';
@@ -28,7 +28,7 @@ export async function runSearch(sp: URLSearchParams) {
   const PAGE = view === 'houses' ? 12 : 24;
   const shown = Math.min(400, Math.max(PAGE, Number(sp.get('n')) || PAGE));
   const validDates = q.checkIn && q.checkOut && q.checkOut > q.checkIn;
-  const allUnits = await listUnits();
+  const allUnits = await roomUnits();
   // neighbourhoods that have published rooms, for the filter
   const nbCount = new Map<string, number>();
   for (const u of allUnits) { const n = u.property?.neighbourhood; if (n) nbCount.set(n, (nbCount.get(n) ?? 0) + 1); }

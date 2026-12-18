@@ -4,14 +4,14 @@ import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
 import FieldSelect from '../components/FieldSelect.astro';
 import OfferCards from '../components/OfferCards.astro';
-import { listUnits, stayConfig, todayISO, pricingRules } from '../lib/data';
+import { roomUnits, listUnits, stayConfig, todayISO, pricingRules } from '../lib/data';
 import { offerPerkTexts } from '../lib/pricing';
 import { monthLabel } from '../lib/i18n';
 import { search } from '../lib/search';
 import { t, lp, type Lang } from '../lib/i18n';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const units = await listUnits();
+const units = await roomUnits();
 const cfg = await stayConfig();
 const rules = await pricingRules();
 const monthNames = (ms: number[]) => ms.map((m) => monthLabel(lang, `2000-${String(m).padStart(2, '0')}-01`).split(' ')[0].toLowerCase()).join(lang === 'pt' ? ' e ' : ' and ');

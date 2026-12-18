@@ -1,0 +1,124 @@
+---
+// Layout of the apartments pages: own header and footer, no links to the rooms site, a calmer and more premium look.
+import '../styles/global.css';
+import { getSetting } from '../lib/data';
+import { altPath, type Lang } from '../lib/i18n';
+import { at } from '../lib/apt-i18n';
+interface Props { title: string; description?: string; image?: string; lang: Lang; noindex?: boolean }
+const { lang, title, image, noindex = false } = Astro.props;
+const description = Astro.props.description ?? at(lang, 'meta_desc');
+const home = lang === 'pt' ? '/pt/apartamentos' : '/apartments';
+const enUrl = new URL(altPath(Astro.url, 'en').split('?')[0], Astro.url).toString();
+const ptUrl = new URL(altPath(Astro.url, 'pt').split('?')[0], Astro.url).toString();
+const pageUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const whatsapp = (await getSetting('whatsapp', '+351912736930')).replace(/[^0-9]/g, '');
+const fullTitle = `${title} · Porta 85`;
+const legal = lang === 'pt' ? '/pt/legal' : '/legal';
+---
+<!doctype html>
+<html lang={lang === 'pt' ? 'pt-PT' : 'en'}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={pageUrl} />
+  <link rel="alternate" hreflang="en" href={enUrl} />
+  <link rel="alternate" hreflang="pt-PT" href={ptUrl} />
+  <link rel="alternate" hreflang="x-default" href={enUrl} />
+  {noindex && <meta name="robots" content="noindex" />}
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Porta 85" />
+  <meta property="og:title" content={fullTitle} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={pageUrl} />
+  {image && <meta property="og:image" content={image} />}
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body class="apt">
+  <a class="sr-only" href="#main">Skip</a>
+  <header class="ah">
+    <div class="wrap ah-in">
+      <a class="ah-logo" href={home} aria-label="Porta 85"><img src="/brand/logo-light-bg.svg" alt="Porta 85" width="53" height="40" /><span>{lang === 'pt' ? 'Apartamentos' : 'Apartments'}</span></a>
+      <nav class="ah-nav" id="anav" aria-label="Main">
+        <a href={`${home}#list`}>{at(lang, 'nav_apts')}</a>
+        <a href={`${home}#why`}>{at(lang, 'nav_why')}</a>
+        <a href={`${home}#who`}>{at(lang, 'nav_who')}</a>
+        <a href={`${home}#faq`}>{at(lang, 'nav_faq')}</a>
+        <a class="ah-lang" href={altPath(Astro.url, lang === 'pt' ? 'en' : 'pt')} hreflang={lang === 'pt' ? 'en' : 'pt'}>{lang === 'pt' ? 'EN' : 'PT'}</a>
+        <a class="abtn abtn-dark" href={`${home}#contact`}>{at(lang, 'nav_contact')}</a>
+      </nav>
+      <button class="ah-toggle" aria-label="Menu" aria-expanded="false" aria-controls="anav" onclick="const n=document.getElementById('anav');const o=n.classList.toggle('open');this.setAttribute('aria-expanded',o)">☰</button>
+    </div>
+  </header>
+  <main id="main"><slot /></main>
+  <footer class="af">
+    <div class="wrap af-in">
+      <div>
+        <img src="/brand/logo-dark-bg.svg" alt="Porta 85" width="64" height="48" style="height:48px;width:auto" />
+        <p class="af-tag"><em>{lang === 'pt' ? 'Casas em Lisboa, prontas a viver.' : 'Lisbon homes, ready to live in.'}</em></p>
+      </div>
+      <div class="af-col">
+        <span class="af-h">{lang === 'pt' ? 'Contacto' : 'Contact'}</span>
+        <a href="mailto:reservations@porta85.com">reservations@porta85.com</a>
+        <a href={`https://wa.me/${whatsapp}`} rel="noopener">WhatsApp</a>
+      </div>
+      <div class="af-col">
+        <span class="af-h">Porta 85</span>
+        <a href={`${legal}/terms`}>{lang === 'pt' ? 'Termos' : 'Terms'}</a>
+        <a href={`${legal}/privacy`}>{lang === 'pt' ? 'Privacidade' : 'Privacy'}</a>
+      </div>
+    </div>
+    <div class="wrap af-bottom">© {new Date().getFullYear()} Porta 85 · Lisboa</div>
+  </footer>
+</body>
+</html>
+<style is:global>
+  body.apt {
+    --creme: #F6F3EC; --creme-2: #EFEAE0; --tinta: #10291F; --floresta: #123A2B; --floresta-2: #1C4A38;
+    --salvia: #8FB5A0; --menta: #DDEFE4; --fio: #D9D2C4; --cinza: #5E6B64; --ouro: #B89B5E;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    background: var(--creme); color: var(--tinta); font-weight: 400;
+  }
+  .apt h1, .apt h2, .apt h3 { letter-spacing: -0.025em; font-weight: 600; }
+  .apt .it { font-family: var(--serif); font-style: italic; font-weight: 500; letter-spacing: 0; color: var(--floresta-2); }
+  .apt .eyebrow-l { display: flex; align-items: center; gap: 14px; text-transform: uppercase; letter-spacing: .28em; font-size: .72rem; font-weight: 600; color: var(--floresta-2); margin-bottom: 18px; }
+  .apt .eyebrow-l::before { content: ''; width: 36px; height: 1px; background: currentColor; }
+  .apt .abtn { display: inline-flex; align-items: center; justify-content: center; gap: .5em; border-radius: 999px; padding: .85em 1.6em; font-weight: 600; font-size: .95rem; text-decoration: none; border: 1px solid transparent; cursor: pointer; font-family: inherit; transition: background .15s, color .15s, border-color .15s; }
+  .apt .abtn-dark { background: var(--floresta); color: #fff; }
+  .apt .abtn-dark:hover { background: var(--tinta); }
+  .apt .abtn-light { background: var(--creme); color: var(--floresta); }
+  .apt .abtn-line { border-color: currentColor; color: inherit; background: transparent; }
+  .apt .abtn-line:hover { background: rgba(255,255,255,.08); }
+  .ah { position: sticky; top: 0; z-index: 50; background: rgba(246,243,236,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--fio); }
+  .ah-in { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .ah-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .ah-logo span { text-transform: uppercase; letter-spacing: .3em; font-size: .7rem; font-weight: 600; color: var(--floresta-2); border-left: 1px solid var(--fio); padding-left: 12px; }
+  .ah-nav { display: flex; align-items: center; gap: 26px; }
+  .ah-nav > a:not(.abtn) { text-decoration: none; font-size: .9rem; font-weight: 500; color: var(--tinta); }
+  .ah-nav > a:not(.abtn):hover { color: var(--floresta-2); text-decoration: underline; text-underline-offset: 6px; text-decoration-color: var(--salvia); }
+  .ah-nav .abtn { padding: .6em 1.3em; font-size: .88rem; }
+  .ah-toggle { display: none; background: none; border: 0; font-size: 1.5rem; color: var(--floresta); cursor: pointer; }
+  @media (max-width: 860px) {
+    .ah-toggle { display: block; }
+    .ah-nav { display: none; position: absolute; top: 72px; left: 0; right: 0; flex-direction: column; align-items: flex-start; gap: 18px; padding: 22px 20px 26px; background: var(--creme); border-bottom: 1px solid var(--fio); }
+    .ah-nav.open { display: flex; }
+  }
+  .af { background: var(--tinta); color: #E7EFEA; padding: 56px 0 24px; margin-top: 0; }
+  .af-in { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 32px; }
+  .af-tag { margin-top: 14px; font-family: var(--serif); font-size: 1.35rem; color: var(--salvia); }
+  .af-col { display: flex; flex-direction: column; gap: 8px; font-size: .9rem; }
+  .af-col a { color: #E7EFEA; text-decoration: none; }
+  .af-col a:hover { text-decoration: underline; }
+  .af-h { text-transform: uppercase; letter-spacing: .25em; font-size: .68rem; color: var(--salvia); margin-bottom: 6px; }
+  .af-bottom { margin-top: 40px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.12); font-size: .8rem; color: #9DB3A7; }
+  @media (max-width: 700px) { .af-in { grid-template-columns: 1fr; } }
+  .apt .field label, .apt label.fl { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .18em; font-weight: 600; color: var(--cinza); margin-bottom: 6px; }
+  .apt .ainput { width: 100%; font: inherit; font-size: .95rem; padding: .8em 1em; border: 1px solid var(--fio); border-radius: 10px; background: #fff; color: var(--tinta); }
+  .apt .ainput:focus { outline: 2px solid var(--salvia); outline-offset: 1px; border-color: var(--salvia); }
+  .apt select.ainput { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23123A2B' fill='none' stroke-width='1.6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+</style>

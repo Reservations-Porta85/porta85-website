@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
-import { listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
+import { roomUnits, listUnits, pricingOf, pricingRules, nextMoveIn, todayISO, stayConfig, type Unit } from '../lib/data';
 import MapView from '../components/MapView.astro';
 import Lightbox from '../components/Lightbox.astro';
 import { houseName } from '../lib/houses';
@@ -59,7 +59,7 @@ const months12 = Array.from({ length: 12 }, (_, i) => {
 });
 const showMonthly = new Set(months12.map((m) => m.price)).size > 1;
 
-const all = await listUnits();
+const all = await roomUnits();
 const sameHome = all.filter((x) => x.property?.building_slug === u.property?.building_slug && x.id !== u.id).slice(0, 3)
   .map((x) => ({ unit: x, moveIn: nextMoveIn(x, today), near: false, price: fromPrice(x, today), priceIsFrom: true }));
 
