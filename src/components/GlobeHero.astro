@@ -1,0 +1,238 @@
+---
+// Homepage hero art: a dotted Earth turning slowly; arrows rise from cities around the world and all land in
+// Lisbon, where the Porta 85 logo appears. Drawn on a transparent canvas (no frame), decorative only.
+// Honours prefers-reduced-motion (static frame) and pauses when off screen or in a background tab.
+---
+<div class="globe" aria-hidden="true">
+  <canvas id="globe-canvas"></canvas>
+</div>
+<script>
+  import { GLOBE_DOTS } from '../lib/globe-dots';
+
+  const canvas = document.getElementById('globe-canvas') as HTMLCanvasElement | null;
+  const ctx = canvas?.getContext('2d');
+  if (canvas && ctx) {
+    const D = Math.PI / 180;
+    const bin = atob(GLOBE_DOTS);
+    const raw = new Int16Array(new Uint8Array([...bin].map((c) => c.charCodeAt(0))).buffer);
+    // unit vectors of the land dots
+    const N = raw.length / 2;
+    const dots = new Float32Array(N * 3);
+    const vec = (lat: number, lon: number) => [Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D), Math.cos(lat * D) * Math.cos(lon * D)];
+    for (let i = 0; i < N; i++) dots.set(vec(raw[2 * i] / 10, raw[2 * i + 1] / 10), i * 3);
+
+    const LIS = { lat: 38.72, lon: -9.14 };
+    const ORIGINS = [
+      { lat: -23.55, lon: -46.63 }, // São Paulo
+      { lat: 40.71, lon: -74.0 },   // New York
+      { lat: 19.43, lon: -99.13 },  // Mexico City
+      { lat: -8.84, lon: 13.23 },   // Luanda
+      { lat: 6.52, lon: 3.38 },     // Lagos
+      { lat: 51.51, lon: -0.13 },   // London
+      { lat: 52.52, lon: 13.4 },    // Berlin
+      { lat: 41.9, lon: 12.5 },     // Rome
+      { lat: 19.08, lon: 72.88 },   // Mumbai
+      { lat: 25.2, lon: 55.27 },    // Dubai
+      { lat: -25.97, lon: 32.57 },  // Maputo
+      { lat: 43.65, lon: -79.38 },  // Toronto
+      { lat: 59.33, lon: 18.07 },   // Stockholm
+      { lat: 55.68, lon: 12.57 },   // Copenhagen
+    ];
+    const lisV = vec(LIS.lat, LIS.lon);
+
+    const logo = new Image();
+    logo.src = '/brand/logo-light-bg.svg';
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const TILT = 12 * D; // tilt the globe so Lisbon (38.7° N) sits a little above the centre
+    let rot = -LIS.lon * D - 70 * D; // start with Lisbon coming in from the left
+    let size = 0, dpr = 1, R = 0, cx = 0, cy = 0;
+
+    function resize() {
+      const box = canvas!.parentElement!.getBoundingClientRect();
+      size = Math.max(120, Math.min(box.width, 520));
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas!.width = size * dpr; canvas!.height = size * dpr;
+      canvas!.style.width = `${size}px`; canvas!.style.height = `${size}px`;
+      R = size * 0.4; cx = size / 2; cy = size / 2;
+    }
+    resize();
+    new ResizeObserver(resize).observe(canvas.parentElement!);
+
+    // rotate a unit vector by the current spin (around Y) and tilt (around X); returns view coords (z>0 = front)
+    function view(v: ArrayLike<number>, i = 0): [number, number, number] {
+      const x = v[i], y = v[i + 1], z = v[i + 2];
+      const cr = Math.cos(rot), sr = Math.sin(rot);
+      const x1 = x * cr + z * sr, z1 = -x * sr + z * cr;
+      const ct = Math.cos(TILT), st = Math.sin(TILT);
+      return [x1, y * ct - z1 * st, y * st + z1 * ct];
+    }
+    const lisFront = () => view(lisV)[2]; // 1 = facing us
+
+    // a great-circle arc lifted above the surface; t in [0,1]
+    function arcPoint(a: number[], b: number[], t: number, lift: number) {
+      const dot = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+      const w = Math.acos(dot), s = Math.sin(w) || 1;
+      const k1 = Math.sin((1 - t) * w) / s, k2 = Math.sin(t * w) / s;
+      const h = 1 + lift * Math.sin(Math.PI * t);
+      return [(a[0] * k1 + b[0] * k2) * h, (a[1] * k1 + b[1] * k2) * h, (a[2] * k1 + b[2] * k2) * h];
+    }
+    const visible = (p: [number, number, number]) => p[2] > 0 || p[0] * p[0] + p[1] * p[1] > 1;
+
+    interface Flight { from: number[]; start: number; dur: number; lift: number }
+    let flights: Flight[] = [];
+    let arrivedAt = -1;   // time the last flight landed
+    let cycleArmed = true;
+
+    function launch(now: number) {
+      flights = ORIGINS.map((o, i) => {
+        const from = vec(o.lat, o.lon);
+        const dist = Math.acos(from[0] * lisV[0] + from[1] * lisV[1] + from[2] * lisV[2]);
+        return { from, start: now + (i % 7) * 180 + Math.random() * 120, dur: 1500 + dist * 900, lift: 0.08 + dist * 0.12 };
+      });
+      arrivedAt = -1;
+    }
+
+    const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    function draw(now: number) {
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx!.clearRect(0, 0, size, size);
+
+      // sphere: soft fill, no outline
+      const g = ctx!.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+      g.addColorStop(0, 'rgba(255,255,255,0.95)');
+      g.addColorStop(0.7, 'rgba(233,248,239,0.9)');
+      g.addColorStop(1, 'rgba(189,239,211,0.6)');
+      ctx!.fillStyle = g;
+      ctx!.beginPath(); ctx!.arc(cx, cy, R, 0, Math.PI * 2); ctx!.fill();
+
+      // land dots, brighter towards the front
+      const ds = Math.max(1, size / 300);
+      for (let i = 0; i < N; i++) {
+        const p = view(dots, i * 3);
+        if (p[2] <= 0) continue;
+        ctx!.globalAlpha = 0.25 + 0.75 * p[2];
+        ctx!.fillStyle = '#123A2B';
+        ctx!.fillRect(cx + p[0] * R - ds / 2, cy - p[1] * R - ds / 2, ds, ds);
+      }
+      ctx!.globalAlpha = 1;
+
+      // flights
+      for (const f of flights) {
+        const raw = (now - f.start) / f.dur;          // 0 → 1 the arrow flies; 1 → 1.4 its trail follows it in
+        if (raw <= 0) continue;
+        const tt = Math.min(1, raw);
+        const head = ease(tt);
+        const tail = Math.max(Math.max(0, head - 0.55), ease(Math.min(1, Math.max(0, (raw - 0.4) / 1))));
+        if (tail >= 0.999) continue;
+        ctx!.lineWidth = Math.max(1.2, size / 280);
+        ctx!.lineCap = 'round';
+        let prev: [number, number, number] | null = null;
+        const steps = 40;
+        for (let s = 0; s <= steps; s++) {
+          const t = tail + (head - tail) * (s / steps);
+          const p = view(arcPoint(f.from, lisV, t, f.lift));
+          if (prev && visible(p) && visible(prev)) {
+            ctx!.strokeStyle = `rgba(47,185,124,${0.15 + 0.85 * (s / steps)})`;
+            ctx!.beginPath();
+            ctx!.moveTo(cx + prev[0] * R, cy - prev[1] * R);
+            ctx!.lineTo(cx + p[0] * R, cy - p[1] * R);
+            ctx!.stroke();
+          }
+          prev = p;
+        }
+        // origin spark
+        const o = view(f.from);
+        if (o[2] > 0 && tt < 1) {
+          ctx!.fillStyle = `rgba(72,213,151,${0.9 * (1 - tt)})`;
+          ctx!.beginPath(); ctx!.arc(cx + o[0] * R, cy - o[1] * R, 2.5 + 4 * tt, 0, Math.PI * 2); ctx!.fill();
+        }
+        // arrowhead
+        if (tt < 1) {
+          const a = view(arcPoint(f.from, lisV, Math.max(0, head - 0.02), f.lift));
+          const b = view(arcPoint(f.from, lisV, head, f.lift));
+          if (visible(b)) {
+            const ang = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+            const L = Math.max(6, size / 60);
+            ctx!.save();
+            ctx!.translate(cx + b[0] * R, cy - b[1] * R); ctx!.rotate(ang);
+            ctx!.fillStyle = '#2FB97C';
+            ctx!.beginPath(); ctx!.moveTo(L * 0.6, 0); ctx!.lineTo(-L * 0.5, L * 0.45); ctx!.lineTo(-L * 0.5, -L * 0.45); ctx!.closePath(); ctx!.fill();
+            ctx!.restore();
+          }
+        }
+      }
+      const landed = flights.filter((f) => now - f.start >= f.dur).length;
+      if (flights.length && landed === flights.length && arrivedAt < 0) arrivedAt = now;
+
+      // Lisbon: pin, ripples on arrival, then the logo
+      const lp = view(lisV);
+      if (lp[2] > 0) {
+        const x = cx + lp[0] * R, y = cy - lp[1] * R;
+        const front = Math.min(1, lp[2] * 1.6);
+        ctx!.fillStyle = `rgba(18,58,43,${front})`;
+        ctx!.beginPath(); ctx!.arc(x, y, Math.max(3, size / 110), 0, Math.PI * 2); ctx!.fill();
+        if (arrivedAt > 0) {
+          const since = now - arrivedAt;
+          for (let k = 0; k < 2; k++) {
+            const rt = ((since + k * 700) % 1800) / 1800;
+            ctx!.strokeStyle = `rgba(47,185,124,${(1 - rt) * 0.8 * front})`;
+            ctx!.lineWidth = 2;
+            ctx!.beginPath(); ctx!.arc(x, y, 4 + rt * size * 0.07, 0, Math.PI * 2); ctx!.stroke();
+          }
+          if (logo.complete && logo.naturalWidth) {
+            const k = Math.min(1, since / 700) * front;
+            const w = size * 0.2 * (0.85 + 0.15 * ease(Math.min(1, since / 700)));
+            const h = w * (1060 / 1415);
+            const bx = x, by = y - h / 2 - w * 0.18 - size * 0.035;
+            ctx!.globalAlpha = k;
+            ctx!.fillStyle = '#ffffff';
+            ctx!.shadowColor = 'rgba(18,58,43,0.18)'; ctx!.shadowBlur = 18; ctx!.shadowOffsetY = 6;
+            const pad = w * 0.18;
+            ctx!.beginPath(); ctx!.roundRect(bx - w / 2 - pad, by - h / 2 - pad, w + 2 * pad, h + 2 * pad, (h + 2 * pad) * 0.28); ctx!.fill();
+            ctx!.shadowColor = 'transparent'; ctx!.shadowBlur = 0; ctx!.shadowOffsetY = 0;
+            // little pointer down to Lisbon
+            ctx!.beginPath(); ctx!.moveTo(bx - pad * 0.6, by + h / 2 + pad - 1); ctx!.lineTo(bx, y - 6); ctx!.lineTo(bx + pad * 0.6, by + h / 2 + pad - 1); ctx!.closePath(); ctx!.fill();
+            ctx!.drawImage(logo, bx - w / 2, by - h / 2, w, h);
+            ctx!.globalAlpha = 1;
+          }
+        }
+      }
+    }
+
+    // rotation: slow, and slower still while Lisbon faces us, so the arrival lasts
+    let last = performance.now();
+    let running = true;
+    function frame(now: number) {
+      const dt = Math.min(64, now - last); last = now;
+      const f = lisFront();
+      const speed = ((7 * D) / 1000) * (0.3 + 0.7 * Math.min(1, Math.max(0, (1 - f) / 0.7)));
+      rot += speed * dt;
+      // a new round of flights each time Lisbon comes round
+      if (f > 0.35 && cycleArmed) { launch(now); cycleArmed = false; }
+      if (f < -0.2) { cycleArmed = true; flights = []; arrivedAt = -1; }
+      draw(now);
+      if (running) requestAnimationFrame(frame);
+    }
+
+    if (reduce) {
+      rot = -LIS.lon * D; // Lisbon facing us, everything already landed
+      const now = performance.now();
+      launch(now - 10000);
+      const paint = () => draw(performance.now());
+      logo.onload = paint; paint();
+      new ResizeObserver(paint).observe(canvas.parentElement!);
+    } else {
+      const start = () => { if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } };
+      const stop = () => { running = false; };
+      new IntersectionObserver((e) => (e[0].isIntersecting ? start() : stop())).observe(canvas);
+      document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+      requestAnimationFrame(frame);
+    }
+  }
+</script>
+<style>
+  .globe { width: 100%; max-width: 520px; margin-left: auto; aspect-ratio: 1; display: grid; place-items: center; }
+  .globe canvas { display: block; }
+</style>

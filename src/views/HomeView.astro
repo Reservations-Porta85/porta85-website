@@ -1,4 +1,5 @@
 ---
+import GlobeHero from '../components/GlobeHero.astro';
 import Base from '../layouts/Base.astro';
 import UnitCard from '../components/UnitCard.astro';
 import DateRange from '../components/DateRange.astro';
@@ -35,7 +36,7 @@ const nextSept = (() => { const n = new Date(); const y = n.getUTCMonth() >= 7 ?
           <button class="btn btn-primary btn-search" type="submit">{t(lang, 'nav_find')}</button>
         </form>
       </div>
-      <div class="hero-art" aria-hidden="true"><img src="/brand/logo-light-bg.svg" alt="" /></div>
+      <div class="hero-art" aria-hidden="true"><GlobeHero /></div>
     </div>
   </section>
 
